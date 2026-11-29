@@ -12,34 +12,48 @@
     <span id="nbody-status"> loading Python&hellip;</span></p>
     <div id="nbody-anim"></div>
 
-    <script type="py"
-        config='{"packages": ["numpy", "matplotlib"], "files": {"./nbody_demo.py": "./nbody_demo.py"}}'>
-from pyscript import document, when
-
-from nbody_demo import animate, integrate
+    <script type="mpy">
+from pyscript import PyWorker, document
 
 status = document.querySelector("#nbody-status")
+button = document.querySelector("#nbody-run")
+anim = document.querySelector("#nbody-anim")
+
+# numpy, matplotlib and the integration all live in the worker so the page
+# stays responsive; only status strings and the finished animation cross over.
+worker = PyWorker(
+    "./nbody_worker.py",
+    type="pyodide",
+    config='{"packages": ["numpy", "matplotlib"], "files": {"./nbody_demo.py": "./nbody_demo.py"}}',
+)
 
 
-@when("click", "#nbody-run")
-def run(event):
-    event.target.disabled = True
-    status.textContent = " integrating…"
-    xs = integrate()
-    status.textContent = " drawing…"
+def set_status(text):
+    status.textContent = text
+
+
+def show(html):
     # jshtml drives the player from a <script>, and innerHTML never executes
     # those, so insert a fragment instead -- it does.
-    anim = document.querySelector("#nbody-anim")
     anim.replaceChildren()
-    anim.appendChild(document.createRange().createContextualFragment(animate(xs)))
-    status.textContent = f" {len(xs):,} steps"
-    event.target.disabled = False
+    anim.appendChild(document.createRange().createContextualFragment(html))
 
 
-# Only now is the click handler actually attached.
-button = document.querySelector("#nbody-run")
-button.disabled = False
-status.textContent = ""
+def ready():
+    set_status("")
+    button.disabled = False
+
+
+async def run(event):
+    button.disabled = True
+    await worker.sync.run()
+    button.disabled = False
+
+
+worker.sync.set_status = set_status
+worker.sync.show = show
+worker.sync.ready = ready
+button.addEventListener("click", run)
     </script>
 </body>
 </html>
