@@ -63,15 +63,22 @@ def integrate(steps: int = 20_000, dt: float = 0.01) -> np.ndarray:
     return xs
 
 
-def animate(xs: np.ndarray) -> str:
+def animate(xs: np.ndarray, stride: int = 200, dpi: int = 60) -> str:
+    """Return a jshtml player.
+
+    Every frame is an inlined base64 PNG, so the page size grows with
+    frames * dpi**2.  The defaults keep it near 5 MB, well under the ~19 MB
+    that 100-dpi, 200-frame output produced.
+    """
     from matplotlib import animation  # ty: ignore[import-not-found]
     from matplotlib import pyplot as plt  # ty: ignore[import-not-found]
 
     plt.rcParams["animation.html"] = "jshtml"
+    plt.rcParams["figure.dpi"] = dpi
 
     def update_lines(num, xs, lines):
         for i, line in enumerate(lines):
-            line.set_data_3d(xs[i, :, : num * 100 : 100])
+            line.set_data_3d(xs[i, :, : num * stride : stride])
         return lines
 
     fig = plt.figure()
@@ -84,7 +91,7 @@ def animate(xs: np.ndarray) -> str:
     ani = animation.FuncAnimation(
         fig=fig,
         func=update_lines,
-        frames=len(xs) // 100,
+        frames=len(xs) // stride,
         fargs=(xs.T, lines),
         interval=30,
     )
