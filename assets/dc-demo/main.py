@@ -3,10 +3,10 @@ import datetime as dt
 from functools import partial
 from math import floor, isnan
 
-import js
-from pyodide.ffi import to_js
-from pyscript.js_modules import d3, dc
-from pyscript.js_modules.crossfilter import default as crossfilter
+import js  # ty: ignore[import-not-found]
+from pyodide.ffi import to_js  # ty: ignore[import-not-found]
+from pyscript.js_modules import d3, dc  # ty: ignore[import-not-found]
+from pyscript.js_modules.crossfilter import default as crossfilter  # ty: ignore[import-not-found]
 
 
 def year_add(p, v, _nf):

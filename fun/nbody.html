@@ -8,38 +8,45 @@
     <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
 </head>
 <body>
-    <p><button id="nbody-run" type="button" disabled>Run the simulation</button>
-    <span id="nbody-status"> loading Python&hellip;</span></p>
+    <p id="nbody-status">loading Python&hellip;</p>
     <div id="nbody-anim"></div>
 
-    <script type="py"
-        config='{"packages": ["numpy", "matplotlib"], "files": {"./nbody_demo.py": "./nbody_demo.py"}}'>
-from pyscript import document, when
-
-from nbody_demo import animate, integrate
+    <script type="mpy">
+from pyscript import PyWorker, document
 
 status = document.querySelector("#nbody-status")
+anim = document.querySelector("#nbody-anim")
+
+# numpy, matplotlib and the integration all live in the worker so the page
+# stays responsive; only status strings and the finished animation cross over.
+worker = PyWorker(
+    "./nbody_worker.py",
+    type="pyodide",
+    config='{"sync_main_only": true, "packages": ["numpy", "matplotlib"], "files": {"./nbody_demo.py": "./nbody_demo.py"}}',
+)
 
 
-@when("click", "#nbody-run")
-def run(event):
-    event.target.disabled = True
-    status.textContent = " integrating…"
-    xs = integrate()
-    status.textContent = " drawing…"
+def set_status(text):
+    status.textContent = text
+
+
+def show(html):
     # jshtml drives the player from a <script>, and innerHTML never executes
     # those, so insert a fragment instead -- it does.
-    anim = document.querySelector("#nbody-anim")
     anim.replaceChildren()
-    anim.appendChild(document.createRange().createContextualFragment(animate(xs)))
-    status.textContent = f" {len(xs):,} steps"
-    event.target.disabled = False
+    anim.appendChild(document.createRange().createContextualFragment(html))
 
 
-# Only now is the click handler actually attached.
-button = document.querySelector("#nbody-run")
-button.disabled = False
-status.textContent = ""
+def on_message(event):
+    data = event.data
+    if isinstance(data, str):
+        if data.startswith("status:"):
+            set_status(data[7:])
+        elif data.startswith("html:"):
+            show(data[5:])
+
+
+worker.onmessage = on_message
     </script>
 </body>
 </html>

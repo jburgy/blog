@@ -64,8 +64,8 @@ def integrate(steps: int = 20_000, dt: float = 0.01) -> np.ndarray:
 
 
 def animate(xs: np.ndarray) -> str:
-    from matplotlib import animation
-    from matplotlib import pyplot as plt
+    from matplotlib import animation  # ty: ignore[import-not-found]
+    from matplotlib import pyplot as plt  # ty: ignore[import-not-found]
 
     plt.rcParams["animation.html"] = "jshtml"
 
