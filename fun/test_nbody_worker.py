@@ -46,3 +46,33 @@ def test_worker_messages():
     worker.onmessage(SimpleNamespace(data="unrelated"))
     worker.onmessage(SimpleNamespace(data=None))
     assert status.textContent == "1,234 steps"
+
+
+def test_frames():
+    demo = runpy.run_path(str(Path(__file__).with_name("nbody_demo.py")))
+    xs = demo["integrate"](steps=401)
+    lines = [Mock() for _ in demo["m"]]
+    ax = Mock()
+    ax.plot.side_effect = [[line] for line in lines]
+    fig = Mock()
+    fig.add_subplot.return_value = ax
+    fig.savefig.side_effect = lambda buf, format: buf.write(b"png")
+    plt = SimpleNamespace(figure=Mock(return_value=fig), close=Mock())
+
+    with patch.dict(sys.modules, {"matplotlib": SimpleNamespace(pyplot=plt)}):
+        assert list(demo["frames"](xs)) == [b"png", b"png"]
+
+    fig.add_subplot.assert_called_once_with(projection="3d")
+    assert ax.plot.call_count == len(lines)
+    for axis, label in enumerate("XYZ"):
+        ax.set.assert_any_call(
+            **{
+                f"{label.lower()}lim3d": (xs[:, axis, :].min(), xs[:, axis, :].max()),
+                f"{label.lower()}label": label,
+            }
+        )
+    for i, line in enumerate(lines):
+        np.testing.assert_array_equal(
+            line.set_data_3d.call_args.args[0], xs[::200][:1, :, i].T
+        )
+    plt.close.assert_called_once_with(fig)
