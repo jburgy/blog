@@ -1,11 +1,14 @@
 """Web worker half of fun/nbody.html: runs numpy and matplotlib off the main thread."""
 
+import base64
+
 from polyscript import xworker  # ty: ignore[import-not-found]
 
-from nbody_demo import animate, integrate  # ty: ignore[import-not-found]
+from nbody_demo import frames, integrate  # ty: ignore[import-not-found]
 
 xworker.postMessage("status:integrating\u2026")
 xs = integrate()
-xworker.postMessage("status:drawing\u2026")
-xworker.postMessage("html:" + animate(xs))
+for count, png in enumerate(frames(xs), 1):
+    xworker.postMessage("frame:" + base64.b64encode(png).decode())
+    xworker.postMessage(f"status:drawing frame {count}\u2026")
 xworker.postMessage(f"status:{len(xs):,} steps")

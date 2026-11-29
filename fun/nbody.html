@@ -30,11 +30,27 @@ def set_status(text):
     status.textContent = text
 
 
-def show(html):
-    # jshtml drives the player from a <script>, and innerHTML never executes
-    # those, so insert a fragment instead -- it does.
-    anim.replaceChildren()
-    anim.appendChild(document.createRange().createContextualFragment(html))
+import asyncio
+
+img = document.createElement("img")
+anim.appendChild(img)
+frames = []
+
+
+def add_frame(b64):
+    frames.append("data:image/png;base64," + b64)
+    if len(frames) == 1:
+        img.src = frames[0]
+        asyncio.create_task(play())
+
+
+async def play():
+    # loop over frames received so far, including ones still arriving
+    i = 0
+    while True:
+        img.src = frames[i % len(frames)]
+        i += 1
+        await asyncio.sleep(0.03)
 
 
 def on_message(event):
@@ -42,8 +58,8 @@ def on_message(event):
     if isinstance(data, str):
         if data.startswith("status:"):
             set_status(data[7:])
-        elif data.startswith("html:"):
-            show(data[5:])
+        elif data.startswith("frame:"):
+            add_frame(data[6:])
 
 
 worker.onmessage = on_message

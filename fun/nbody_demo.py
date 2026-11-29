@@ -11,6 +11,9 @@ Same initial conditions as nbody.py, but pairwise forces come from numpy
 broadcasting instead of packed BLAS calls: ~5x faster for five bodies.
 """
 
+import io
+from collections.abc import Iterator
+
 import numpy as np
 
 # fmt: off
@@ -63,37 +66,27 @@ def integrate(steps: int = 20_000, dt: float = 0.01) -> np.ndarray:
     return xs
 
 
-def animate(xs: np.ndarray, stride: int = 200, dpi: int = 60) -> str:
-    """Return a jshtml player.
+def frames(xs: np.ndarray, stride: int = 200, dpi: int = 60) -> Iterator[bytes]:
+    """Yield one PNG per frame from a single reused figure.
 
-    Every frame is an inlined base64 PNG, so the page size grows with
-    frames * dpi**2.  The defaults keep it near 5 MB, well under the ~19 MB
-    that 100-dpi, 200-frame output produced.
+    Only one frame is alive at a time, instead of the whole animation as one
+    huge base64 string (which ran Pyodide out of memory).
     """
-    from matplotlib import animation  # ty: ignore[import-not-found]
     from matplotlib import pyplot as plt  # ty: ignore[import-not-found]
 
-    plt.rcParams["animation.html"] = "jshtml"
-    plt.rcParams["figure.dpi"] = dpi
-
-    def update_lines(num, xs, lines):
-        for i, line in enumerate(lines):
-            line.set_data_3d(xs[i, :, : num * stride : stride])
-        return lines
-
-    fig = plt.figure()
+    pos = xs.T  # (n, 3, steps)
+    fig = plt.figure(dpi=dpi)
     ax = fig.add_subplot(projection="3d")
     lines = [ax.plot([], [], [])[0] for _ in m]
     ax.set(xlim3d=(xs[:, 0, :].min(), xs[:, 0, :].max()), xlabel="X")
     ax.set(ylim3d=(xs[:, 1, :].min(), xs[:, 1, :].max()), ylabel="Y")
     ax.set(zlim3d=(xs[:, 2, :].min(), xs[:, 2, :].max()), zlabel="Z")
-
-    ani = animation.FuncAnimation(
-        fig=fig,
-        func=update_lines,
-        frames=len(xs) // stride,
-        fargs=(xs.T, lines),
-        interval=30,
-    )
-    plt.close()
-    return ani.to_jshtml()
+    buf = io.BytesIO()
+    for num in range(len(xs) // stride):
+        for line, p in zip(lines, pos):
+            line.set_data_3d(p[:, : num * stride : stride])
+        buf.seek(0)
+        buf.truncate()
+        fig.savefig(buf, format="png")
+        yield buf.getvalue()
+    plt.close(fig)
