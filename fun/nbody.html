@@ -22,7 +22,7 @@ anim = document.querySelector("#nbody-anim")
 worker = PyWorker(
     "./nbody_worker.py",
     type="pyodide",
-    config='{"packages": ["numpy", "matplotlib"], "files": {"./nbody_demo.py": "./nbody_demo.py"}}',
+    config='{"sync_main_only": true, "packages": ["numpy", "matplotlib"], "files": {"./nbody_demo.py": "./nbody_demo.py"}}',
 )
 
 
@@ -37,8 +37,16 @@ def show(html):
     anim.appendChild(document.createRange().createContextualFragment(html))
 
 
-worker.sync.set_status = set_status
-worker.sync.show = show
+def on_message(event):
+    data = event.data
+    if isinstance(data, str):
+        if data.startswith("status:"):
+            set_status(data[7:])
+        elif data.startswith("html:"):
+            show(data[5:])
+
+
+worker.onmessage = on_message
     </script>
 </body>
 </html>
