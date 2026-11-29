@@ -8,15 +8,13 @@
     <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
 </head>
 <body>
-    <p><button id="nbody-run" type="button" disabled>Run the simulation</button>
-    <span id="nbody-status"> loading Python&hellip;</span></p>
+    <p id="nbody-status">loading Python&hellip;</p>
     <div id="nbody-anim"></div>
 
     <script type="mpy">
 from pyscript import PyWorker, document
 
 status = document.querySelector("#nbody-status")
-button = document.querySelector("#nbody-run")
 anim = document.querySelector("#nbody-anim")
 
 # numpy, matplotlib and the integration all live in the worker so the page
@@ -39,21 +37,8 @@ def show(html):
     anim.appendChild(document.createRange().createContextualFragment(html))
 
 
-def ready():
-    set_status("")
-    button.disabled = False
-
-
-async def run(event):
-    button.disabled = True
-    await worker.sync.run()
-    button.disabled = False
-
-
 worker.sync.set_status = set_status
 worker.sync.show = show
-worker.sync.ready = ready
-button.addEventListener("click", run)
     </script>
 </body>
 </html>
