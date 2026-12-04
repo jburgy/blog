@@ -3,11 +3,12 @@ def match(prefix: str, barcode: str) -> bool:
         (barcode[i :: len(prefix)].lstrip("?") or "?")[0] if c == "?" else c
         for i, c in enumerate(prefix)
     )
-    repeat = replaced * (len(barcode) // len(replaced) + 1)
-    for s, t in zip(barcode, repeat[: len(barcode)], strict=True):
-        if s not in ("?", t):
-            return False
-    return True
+    return all(
+        s in ("?", t)
+        for s, t in zip(
+            barcode, replaced * (len(barcode) // len(replaced) + 1), strict=False
+        )
+    )
 
 
 def shortest(barcode: str) -> int:
