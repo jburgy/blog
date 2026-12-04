@@ -1,11 +1,6 @@
-def firstnonquestion(s: str) -> str:
-    t = s.lstrip("?")
-    return t[0] if t else "?"
-
-
 def match(prefix: str, barcode: str) -> bool:
     replaced = "".join(
-        firstnonquestion(barcode[i :: len(prefix)]) if c == "?" else c
+        (barcode[i :: len(prefix)].lstrip("?") or "?")[0] if c == "?" else c
         for i, c in enumerate(prefix)
     )
     repeat = replaced * (len(barcode) // len(replaced) + 1)
