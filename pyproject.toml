@@ -38,7 +38,7 @@ dev = [
 compile = ["-j4"]
 
 [tool.pytest.ini_options]
-addopts = ["--doctest-modules", "--ignore=aoc2024", "--ignore=progress"]
+addopts = ["--doctest-modules"]
 
 [tool.coverage.report]
 exclude_also = [
@@ -52,6 +52,8 @@ exclude_also = [
 source = ["."]
 omit = [
     "aoc2024/*",
+    "aoc2025/*",
+    "aoc2026/*",
     "progress/*",
 ]
 
