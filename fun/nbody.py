@@ -14,7 +14,7 @@
 # modified by Maciej Fijalkowski
 
 from numpy import array, divide, empty, greater, multiply, pi, r_, sqrt, sum, take
-from scipy.linalg.blas import daxpy, dspr2, zhpmv, zhpr  # pyright: ignore[reportAttributeAccessIssue]
+from scipy.linalg.blas import daxpy, dspr2, zhpmv, zhpr  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
 
 
 # fmt: off

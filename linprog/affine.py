@@ -10,7 +10,7 @@
 
 import numpy as np
 from scipy.linalg import solve
-from scipy.linalg.blas import dcopy, dgemm, dgemv  # pyright: ignore[reportAttributeAccessIssue]
+from scipy.linalg.blas import dcopy, dgemm, dgemv  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def affine_scaling(A, b, c, x, eps=1e-8, beta=0.99):

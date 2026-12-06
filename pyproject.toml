@@ -78,6 +78,9 @@ select = ["E", "F", "W"]
 [tool.ty.environment]
 python = ".venv"
 
+[tool.ty.project-manager]
+script = "uv"
+
 [tool.ty.src]
 exclude = [
     "**/*.ipynb",
