@@ -72,7 +72,7 @@ def frames(xs: np.ndarray, stride: int = 200, dpi: int = 60) -> Iterator[bytes]:
     Only one frame is alive at a time, instead of the whole animation as one
     huge base64 string (which ran Pyodide out of memory).
     """
-    from matplotlib import pyplot as plt  # ty: ignore[import-not-found]
+    from matplotlib import pyplot as plt
 
     pos = xs.T  # (n, 3, steps)
     fig = plt.figure(dpi=dpi)

@@ -34,7 +34,7 @@ jobs:
           version: "latest"
       - run: uvx ruff check
       # pinned: ty renames lint rules between releases, and the `ty: ignore[...]` comments name them
-      - run: uvx ty@0.0.104 check --python .venv
+      - run: uvx ty@1.2.0 check --python .venv
       # clang's -m32 still takes its 32-bit libgcc and headers from gcc-multilib;
       # llvm only adds the unversioned llvm-readobj that copypatch/gen.py runs
       # apt-get update first: the runner image's package index can be older than the mirror, whose superseded .debs 404
