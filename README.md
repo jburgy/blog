@@ -25,6 +25,11 @@ The prose lives in a different repository,
 [jburgy/jburgy.github.io](https://github.com/jburgy/jburgy.github.io); this one
 holds the code the prose talks about.
 
+The [n-body demo](https://bur.gy/blog/nbody/) renders matplotlib frames in a
+Python worker and plays them in a responsive, light/dark-aware viewer. Use
+Play, Pause, Rewind, or the frame slider to explore the animation; controls
+become available as soon as the first frame arrives.
+
 ## How a demo reaches the page
 
 The two repositories are deployed separately but land on the same origin.

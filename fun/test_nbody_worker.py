@@ -11,12 +11,31 @@ import numpy as np
 def test_worker_messages():
     worker = SimpleNamespace()
     status = SimpleNamespace(textContent="")
-    anim = Mock()
+    img = SimpleNamespace(src="", hidden=True)
+    play_button, pause_button, rewind_button = [
+        SimpleNamespace(disabled=True) for _ in range(3)
+    ]
+    seek = SimpleNamespace(value="0", max="0", disabled=True)
     document = Mock()
-    document.querySelector.side_effect = [status, anim]
-    document.createElement.return_value = SimpleNamespace(src="")
+    document.querySelector.side_effect = [
+        status,
+        img,
+        play_button,
+        pause_button,
+        rewind_button,
+        seek,
+    ]
+    handlers = {}
+
+    def when(event, selector):
+        def register(handler):
+            handlers[selector] = handler
+            return handler
+
+        return register
+
     pyworker = Mock(return_value=worker)
-    pyscript = SimpleNamespace(PyWorker=pyworker, document=document)
+    pyscript = SimpleNamespace(PyWorker=pyworker, document=document, when=when)
     html = Path(__file__).with_name("nbody.html").read_text()
 
     with patch.dict(sys.modules, {"pyscript": pyscript}):
@@ -46,6 +65,26 @@ def test_worker_messages():
     worker.onmessage(SimpleNamespace(data="unrelated"))
     worker.onmessage(SimpleNamespace(data=None))
     assert status.textContent == "1,234 steps"
+    assert img.src == "data:image/png;base64,cG5nMQ=="
+    assert not img.hidden
+    assert not rewind_button.disabled
+    assert not seek.disabled
+    assert seek.max == "1"
+    assert play_button.disabled
+    assert not pause_button.disabled
+
+    handlers["#nbody-pause"](None)
+    assert not play_button.disabled
+    assert pause_button.disabled
+    seek.value = "1"
+    handlers["#nbody-seek"](None)
+    assert img.src == "data:image/png;base64,cG5nMg=="
+    handlers["#nbody-rewind"](None)
+    assert seek.value == "0"
+    assert img.src == "data:image/png;base64,cG5nMQ=="
+    handlers["#nbody-play"](None)
+    assert play_button.disabled
+    assert not pause_button.disabled
 
 
 def test_frames():
