@@ -8,10 +8,28 @@
 # ///
 
 import math
+from collections.abc import Collection
 
 import networkx as nx
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+
+
+def grid_bounds(
+    points: Collection[tuple[int, int]], coords: np.ndarray, size: int
+) -> tuple[tuple[int, int], tuple[int, int]]:
+    bounds = []
+    minimum = coords.min(axis=0)
+    maximum = coords.max(axis=0)
+    for axis, values in enumerate(zip(*points)):
+        lower, upper = min(values), max(values)
+        missing = max(0, size - (upper - lower + 1))
+        offset = lower + upper - minimum[axis] - maximum[axis]
+        left = min(
+            missing, max(0, math.ceil((missing + offset - 1) / 2))
+        )
+        bounds.append((lower - left, upper + missing - left))
+    return bounds[0], bounds[1]
 
 
 def snap_to_grid(graph: nx.Graph, pins: dict[str, tuple[int, int]]):
@@ -32,19 +50,7 @@ def snap_to_grid(graph: nx.Graph, pins: dict[str, tuple[int, int]]):
     coords = scale * ((coords - source_mean) @ rotation.T) + destination_mean
 
     side = math.isqrt(len(nodes))
-    min_x, max_x = min(x for x, _ in pins.values()), max(x for x, _ in pins.values())
-    min_y, max_y = min(y for _, y in pins.values()), max(y for _, y in pins.values())
-    while max_x - min_x + 1 < side or max_y - min_y + 1 < side:
-        if max_x - min_x + 1 < side:
-            if min_x - coords[:, 0].min() > coords[:, 0].max() - max_x:
-                min_x -= 1
-            else:
-                max_x += 1
-        if max_y - min_y + 1 < side:
-            if min_y - coords[:, 1].min() > coords[:, 1].max() - max_y:
-                min_y -= 1
-            else:
-                max_y += 1
+    (min_x, max_x), (min_y, max_y) = grid_bounds(pins.values(), coords, side)
 
     free = np.array(
         [
