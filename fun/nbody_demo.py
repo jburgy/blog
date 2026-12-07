@@ -66,16 +66,13 @@ def integrate(steps: int = 20_000, dt: float = 0.01) -> np.ndarray:
     return xs
 
 
-def frames(xs: np.ndarray, stride: int = 200, dpi: int = 60) -> Iterator[bytes]:
-    """Yield one PNG per frame from a single reused figure.
-
-    Only one frame is alive at a time, instead of the whole animation as one
-    huge base64 string (which ran Pyodide out of memory).
-    """
+def frames(xs: np.ndarray, stride: int = 200, dpi: int = 80) -> Iterator[bytes]:
+    """Yield one PNG at a time, keeping worker memory bounded."""
     from matplotlib import pyplot as plt  # ty: ignore[import-not-found]
 
     pos = xs.T  # (n, 3, steps)
-    fig = plt.figure(dpi=dpi)
+    fig = plt.figure(figsize=(8, 6), dpi=dpi)
+    fig.subplots_adjust(left=0.02, right=0.98, bottom=0.05, top=0.96)
     ax = fig.add_subplot(projection="3d")
     lines = [ax.plot([], [], [])[0] for _ in m]
     ax.set(xlim3d=(xs[:, 0, :].min(), xs[:, 0, :].max()), xlabel="X")

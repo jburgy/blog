@@ -4,21 +4,63 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Outer solar system n-body demo</title>
+    <style>
+        :root { color-scheme: light dark; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 12px;
+            color: CanvasText;
+            background: Canvas;
+            font: 1rem/1.5 system-ui, sans-serif;
+        }
+        main { max-width: 760px; margin: auto; }
+        #nbody-status { margin: 0 0 12px; }
+        #nbody-anim {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: white;
+            border: 1px solid GrayText;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        #nbody-anim img:not([hidden]) { display: block; width: 100%; height: auto; }
+        .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        button { padding: 8px 16px; font: inherit; cursor: pointer; }
+        button:disabled { cursor: default; }
+        #nbody-seek { width: 100%; margin: 8px 0; }
+    </style>
     <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css">
     <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
 </head>
 <body>
-    <p id="nbody-status">loading Python&hellip;</p>
-    <div id="nbody-anim"></div>
+    <main>
+        <p id="nbody-status" role="status">Loading Python&hellip;</p>
+        <div id="nbody-anim">
+            <img id="nbody-image" alt="Animated orbits of the outer solar system" hidden>
+        </div>
+        <div class="controls" role="group" aria-label="Animation playback">
+            <button id="nbody-rewind" type="button" disabled>Rewind</button>
+            <button id="nbody-play" type="button" disabled>Play</button>
+            <button id="nbody-pause" type="button" disabled>Pause</button>
+        </div>
+        <input id="nbody-seek" type="range" min="0" max="0" value="0"
+               aria-label="Animation frame" disabled>
+    </main>
 
     <script type="mpy">
-from pyscript import PyWorker, document
+import asyncio
+
+from pyscript import PyWorker, document, when
 
 status = document.querySelector("#nbody-status")
-anim = document.querySelector("#nbody-anim")
+img = document.querySelector("#nbody-image")
+play_button = document.querySelector("#nbody-play")
+pause_button = document.querySelector("#nbody-pause")
+rewind_button = document.querySelector("#nbody-rewind")
+seek = document.querySelector("#nbody-seek")
 
-# numpy, matplotlib and the integration all live in the worker so the page
-# stays responsive; only status strings and the finished animation cross over.
+# Rendering stays in the worker; only individual PNG frames cross over.
 worker = PyWorker(
     "./nbody_worker.py",
     type="pyodide",
@@ -30,26 +72,67 @@ def set_status(text):
     status.textContent = text
 
 
-import asyncio
-
-img = document.createElement("img")
-anim.appendChild(img)
 frames = []
+index = 0
+playing = True
+
+
+def show_frame():
+    img.src = frames[index]
+    seek.value = str(index)
+
+
+def set_playing(value):
+    global playing
+    playing = value
+    play_button.disabled = value
+    pause_button.disabled = not value
+
+
+@when("click", "#nbody-play")
+def resume(event):
+    set_playing(True)
+
+
+@when("click", "#nbody-pause")
+def pause(event):
+    set_playing(False)
+
+
+@when("click", "#nbody-rewind")
+def rewind(event):
+    global index
+    set_playing(False)
+    index = 0
+    show_frame()
+
+
+@when("input", "#nbody-seek")
+def scrub(event):
+    global index
+    set_playing(False)
+    index = int(seek.value)
+    show_frame()
 
 
 def add_frame(b64):
     frames.append("data:image/png;base64," + b64)
+    seek.max = str(len(frames) - 1)
     if len(frames) == 1:
-        img.src = frames[0]
+        img.hidden = False
+        rewind_button.disabled = False
+        seek.disabled = False
+        set_playing(True)
+        show_frame()
         asyncio.create_task(play())
 
 
 async def play():
-    # loop over frames received so far, including ones still arriving
-    i = 0
+    global index
     while True:
-        img.src = frames[i % len(frames)]
-        i += 1
+        if playing:
+            index = (index + 1) % len(frames)
+            show_frame()
         await asyncio.sleep(0.03)
 
 
