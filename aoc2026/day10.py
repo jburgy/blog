@@ -37,7 +37,7 @@ def broadcast(region: list[str]) -> int:
                 i if region[i + k][j] == "#" else i + k,
                 j if region[i][j + l] == "#" else j + l,
             )
-            for k, l in moves
+            for k, l in moves  # noqa: E741
         )
         for i, j in cells
     }
