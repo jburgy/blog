@@ -126,4 +126,14 @@ def solve_single_loop(cells: dict[tuple[int, int], str]) -> dict[tuple[int, int]
 
 grid = prepare(Path("aoc2026/day9input.txt").read_text())
 print(duration(decode(grid)))
-print(duration(solve_single_loop(grid)))
+solved = solve_single_loop(grid)
+print(duration(solved))
+
+m = max(i for i, _ in solved)
+n = max(j for _, j in solved)
+print(
+    "\n".join(
+        "".join(solved.get((i, j), "#") for j in range(n + 1))
+        for i in range(m + 1)
+    ).translate(str.maketrans("F7#LJ-|", "┌┐ └┘─│"))
+)
