@@ -67,14 +67,14 @@ from argparse import ArgumentParser
 from ast import literal_eval
 from dis import (
     COMPILER_FLAG_NAMES,
-    _nb_ops,  # ty: ignore[import-not-found]  # pyright: ignore[reportAttributeAccessIssue]
+    _nb_ops,  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
     dis,
     get_instructions,
     show_code,
     stack_effect,
 )
 from opcode import (
-    _inline_cache_entries as CACHE_ENTRIES,  # ty: ignore[import-not-found]  # pyright: ignore[reportAttributeAccessIssue]
+    _inline_cache_entries as CACHE_ENTRIES,  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
     cmp_op,
     opmap,
     opname,

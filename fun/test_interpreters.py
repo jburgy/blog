@@ -3,7 +3,7 @@
 # ///
 
 try:
-    from concurrent import interpreters  # ty: ignore[import-not-found]
+    from concurrent import interpreters  # ty: ignore[missing-module-member]
 except ImportError:
     import _interpreters as interpreters  # pyright: ignore[reportMissingImports]
 

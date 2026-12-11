@@ -9,7 +9,7 @@
 import re
 
 import numpy as np
-from PIL import Image  # ty: ignore[import-not-found]
+from PIL import Image
 from scipy import ndimage
 
 

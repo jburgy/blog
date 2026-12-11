@@ -212,7 +212,7 @@ def smplx_py(
             bi[k, np.arange(iend)] = sgn[k]
             np.take(a, ibasis[iend:], axis=1, out=bi[:, iend:], mode="clip")
             bnorm = max(a_abssum[ibasis[iend:]].max(), 1.0 if iend else 0.0)
-            if not crout1(bi, iend, index, M):
+            if not crout1(bi, int(iend), index, M):
                 binorm = np.sum(np.abs(bi, out=M), axis=0, out=absum).max()
                 rerr = max(rerr_mn, eps0 * bnorm * binorm)
                 if rerr <= ACCURATE:  # 183
