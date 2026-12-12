@@ -20,7 +20,7 @@ def parse(
 ) -> tuple[dict[Room, tuple[str, ...]], dict[Room, tuple[str, ...]]]:
     recursive: dict[Room, tuple[str, ...]] = {}
     mundane: dict[Room, tuple[str, ...]] = {}
-    lines = iter(text.splitlines())
+    lines = iter(line for line in text.splitlines() if line)
     for line in lines:
         if not line.startswith('Room "'):
             continue
