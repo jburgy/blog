@@ -10,7 +10,7 @@
 
 # pyright: reportAttributeAccessIssue=false, reportInvalidTypeForm=false, reportPrivateImportUsage=false
 
-import marimo  # pyright: ignore[reportMissingImports]  # ty: ignore[import-not-found]
+import marimo  # pyright: ignore[reportMissingImports]
 
 __generated_with = "0.14.8"
 app = marimo.App(width="medium")
@@ -69,12 +69,12 @@ def _():
         a.imag.fill(-1.0)
         ap.fill(0.0)
         for i in range(3):  # A += α z z*
-            blas.zhpr(n, alpha=-2.0, x=a[i], ap=ap[i], overwrite_ap=True)
+            blas.zhpr(n, alpha=-2.0, x=a[i], ap=ap[i], overwrite_ap=True)  # ty: ignore[missing-attribute]
         np.sum(ap.real, axis=0, out=xxT)
         xxT += 6
         np.take(xxT, trid, out=x2)
         # A += α (x yᵀ + y xᵀ)
-        blas.dspr2(n, alpha=-0.5, x=x2, y=ones, ap=xxT, overwrite_ap=True)
+        blas.dspr2(n, alpha=-0.5, x=x2, y=ones, ap=xxT, overwrite_ap=True)  # ty: ignore[missing-attribute]
 
         np.sqrt(xxT, out=d)
         np.multiply(xxT, d, out=xxT)
@@ -82,10 +82,10 @@ def _():
         np.divide(ap.imag, xxT, where=where, out=ap.imag)
 
         for i in range(3):  # y = α A x + β y
-            blas.zhpmv(n, alpha=0.5, ap=ap[i], x=jm, beta=0.0, y=a[i], overwrite_y=True)
+            blas.zhpmv(n, alpha=0.5, ap=ap[i], x=jm, beta=0.0, y=a[i], overwrite_y=True)  # ty: ignore[missing-attribute]
 
-        blas.daxpy(a=dt, x=a.real, y=v)  # v += a dt
-        blas.daxpy(a=dt, x=v, y=x)  # x += v dt
+        blas.daxpy(a=dt, x=a.real, y=v)  # ty: ignore[missing-attribute]  # v += a dt
+        blas.daxpy(a=dt, x=v, y=x)  # ty: ignore[missing-attribute]  # x += v dt
 
         xt[:] = x  # pyright: ignore[reportIndexIssue]
     return (xs,)
@@ -93,15 +93,15 @@ def _():
 
 @app.cell
 def _(m, np, xs):
-    import marimo as mo  # pyright: ignore[reportMissingImports]  # ty: ignore[import-not-found]
+    import marimo as mo  # pyright: ignore[reportMissingImports]
     import numpy.typing as npt
-    from matplotlib import animation, pyplot as plt  # ty: ignore[import-not-found]
+    from matplotlib import animation, pyplot as plt
 
     def update_lines(
         num: int, xs: npt.NDArray[np.float32], lines: list[plt.Line2D]
     ) -> list[plt.Line2D]:
         for i, line in enumerate(lines):
-            line.set_data_3d(xs[i, :, : num * 100 : 100])
+            line.set_data_3d(xs[i, :, : num * 100 : 100])  # ty: ignore[missing-attribute]
         return lines
 
     # Attaching 3D axis to the figure
@@ -124,7 +124,7 @@ def _(m, np, xs):
         fargs=(xs.T, lines),
         interval=30,
     )
-    mo.mpl.interactive(ani._fig)
+    mo.mpl.interactive(ani._fig)  # ty: ignore[missing-attribute]
     return
 
 

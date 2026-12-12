@@ -15,6 +15,6 @@ class CORSRequestHandler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    from http.server import test  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[import-not-found]
+    from http.server import test  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
 
     test(HandlerClass=CORSRequestHandler, ServerClass=HTTPServer)

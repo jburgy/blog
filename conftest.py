@@ -8,7 +8,9 @@ import pytest  # pyright: ignore[reportMissingImports]
 
 collect_ignore = [
     ".venv",
+    "aoc2024",
     "aoc2025",
+    "aoc2026",
     "assets",
     "build",
     "foo",
@@ -28,6 +30,7 @@ collect_ignore = [
     "lisp",
     "node_modules",
     "notebooks",
+    "progress",
     "TinyBasic",
 ]
 

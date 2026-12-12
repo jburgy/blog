@@ -1,6 +1,6 @@
 import numpy as np
 
-from fourt2py import fourt  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[import-not-found]
+from fourt2py import fourt  # ty: ignore[missing-module-member]  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def test_fourt():

@@ -3,13 +3,13 @@
 # dependencies = [
 #     "jinja2",
 #     "marimo",
-#     "matplotlib==3.10.3",
+#     "matplotlib",
 #     "numpy==2.3.1",
 #     "pandas==2.3.0",
 # ]
 # ///
 
-import marimo  # pyright: ignore[reportMissingImports]  # ty: ignore[import-not-found]
+import marimo  # pyright: ignore[reportMissingImports]
 
 __generated_with = "0.14.8"
 app = marimo.App()
@@ -18,7 +18,7 @@ app = marimo.App()
 @app.cell
 def _():
     from colorsys import rgb_to_hls
-    from matplotlib import colormaps, colors  # pyright: ignore[reportAttributeAccessIssue, reportMissingModuleSource]  # ty: ignore[import-not-found]
+    from matplotlib import colormaps, colors  # pyright: ignore[reportAttributeAccessIssue, reportMissingModuleSource]
     import numpy as np
     import pandas as pd
 
@@ -54,7 +54,7 @@ def _():
             index=v.index,
         )
         return [
-            f"background-color: hsl({r.h:.2f}, {r.s:.2%}, {r.l:.2%});"
+            f"background-color: hsl({r.h:.2f}, {r.s:.2%}, {r.l:.2%});"  # ty: ignore[missing-attribute]
             for r in bg.itertuples()
         ]
 
