@@ -1,25 +1,22 @@
 from collections import deque
-from functools import cache
 from heapq import heappop, heappush
 from pathlib import Path
 
 
-type Room = str
-type Side = str
-type Cell = tuple[int, int]
-type Transitions = dict[Room, dict[tuple[Side, Side], int]]
-
-SIDES = "NSEW"
-DELTAS = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
-OPPOSITE = {"N": "S", "S": "N", "W": "E", "E": "W"}
+DIRECTIONS = {
+    "N": (-1, 0, "S"),
+    "S": (1, 0, "N"),
+    "E": (0, 1, "W"),
+    "W": (0, -1, "E"),
+}
 INF = 10**30
 
 
 def parse(
     text: str,
-) -> tuple[dict[Room, tuple[str, ...]], dict[Room, tuple[str, ...]]]:
-    recursive: dict[Room, tuple[str, ...]] = {}
-    mundane: dict[Room, tuple[str, ...]] = {}
+) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]]]:
+    recursive = {}
+    mundane = {}
     lines = iter(line for line in text.splitlines() if line)
     for line in lines:
         if not line.startswith('Room "'):
@@ -32,7 +29,7 @@ def parse(
     return recursive, mundane
 
 
-def base_transitions(grid: tuple[str, ...]) -> dict[tuple[Side, Side], int]:
+def base_transitions(grid: tuple[str, ...]) -> dict[tuple[str, str], int]:
     n = len(grid)
     doors = {
         "N": (0, grid[0].index(".")),
@@ -46,7 +43,7 @@ def base_transitions(grid: tuple[str, ...]) -> dict[tuple[Side, Side], int]:
         q = deque([start])
         while q:
             i, j = q.popleft()
-            for di, dj in DELTAS.values():
+            for di, dj, _ in DIRECTIONS.values():
                 cell = i + di, j + dj
                 if (
                     0 <= cell[0] < n
@@ -64,20 +61,20 @@ def base_transitions(grid: tuple[str, ...]) -> dict[tuple[Side, Side], int]:
 
 
 def expand(
-    previous: Transitions,
-    recursive: dict[Room, tuple[str, ...]],
-) -> Transitions:
-    transitions: Transitions = {}
+    previous: dict[str, dict[tuple[str, str], int]],
+    recursive: dict[str, tuple[str, ...]],
+) -> dict[str, dict[tuple[str, str], int]]:
+    transitions = {}
     for room, grid in recursive.items():
         n = len(grid)
-        ports: dict[Side, list[Cell]] = {
+        ports = {
             "N": [(0, j) for j in range(n)],
             "S": [(n - 1, j) for j in range(n)],
             "W": [(i, 0) for i in range(n)],
             "E": [(i, n - 1) for i in range(n)],
         }
         current = {}
-        for start_side in SIDES:
+        for start_side in DIRECTIONS:
             distances = {(*cell, start_side): 0 for cell in ports[start_side]}
             q = [(0, state) for state in distances]
             while q:
@@ -85,7 +82,7 @@ def expand(
                 if distance != distances[i, j, side]:
                     continue
                 child = grid[i][j]
-                for end_side in SIDES:
+                for end_side in DIRECTIONS:
                     inside = previous[child][side, end_side]
                     state = i, j, end_side
                     new_distance = distance + inside
@@ -93,8 +90,8 @@ def expand(
                         continue
                     distances[state] = new_distance
                     heappush(q, (new_distance, state))
-                di, dj = DELTAS[side]
-                neighbor = i + di, j + dj, OPPOSITE[side]
+                di, dj, opposite = DIRECTIONS[side]
+                neighbor = i + di, j + dj, opposite
                 if (
                     0 <= neighbor[0] < n
                     and 0 <= neighbor[1] < n
@@ -102,7 +99,7 @@ def expand(
                 ):
                     distances[neighbor] = distance + 1
                     heappush(q, (distance + 1, neighbor))
-            for end_side in SIDES:
+            for end_side in DIRECTIONS:
                 current[start_side, end_side] = min(
                     distances.get((*cell, end_side), INF)
                     for cell in ports[end_side]
@@ -113,21 +110,10 @@ def expand(
 
 def solve(text: str, expansions: int = 8) -> int:
     recursive, mundane = parse(text)
-    previous: Transitions = {
-        room: base_transitions(grid)
-        for room, grid in mundane.items()
-    }
-
-    @cache
-    def transitions(depth: int) -> Transitions:
-        # Depth zero is the initial recursive template, before any further expansion.
-        return (
-            expand(previous, recursive)
-            if depth == 0
-            else expand(transitions(depth - 1), recursive)
-        )
-
-    result = transitions(expansions)["T"]["W", "E"]
+    transitions = {room: base_transitions(grid) for room, grid in mundane.items()}
+    for _ in range(expansions + 1):
+        transitions = expand(transitions, recursive)
+    result = transitions["T"]["W", "E"]
     assert result != INF
     return result
 
