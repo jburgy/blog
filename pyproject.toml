@@ -85,3 +85,10 @@ script = "uv"
 exclude = [
     "**/*.ipynb",
 ]
+
+[[tool.ty.overrides]]
+include = ["forth/forth.py"]
+
+[tool.ty.overrides.rules]
+missing-module-member = "ignore"
+unused-ignore-comment = "ignore"
