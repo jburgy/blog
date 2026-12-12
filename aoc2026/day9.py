@@ -1,7 +1,8 @@
 # /// script
-# requires-python = ">=3.14"
+# requires-python = ">=3.13"
 # dependencies = [
-#     "ortools>=9.11.0",
+#     "ortools>=9.11.0,<9.15; python_version < '3.14'",
+#     "ortools>=9.15.0; python_version >= '3.14'",
 # ]
 # ///
 from pathlib import Path

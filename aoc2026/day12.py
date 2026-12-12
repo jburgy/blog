@@ -1,18 +1,18 @@
 from collections import deque
 from functools import cache
 from heapq import heappop, heappush
-from math import inf
 from pathlib import Path
 
 
 type Room = str
 type Side = str
 type Cell = tuple[int, int]
-type Transitions = dict[Room, dict[tuple[Side, Side], float]]
+type Transitions = dict[Room, dict[tuple[Side, Side], int]]
 
 SIDES = "NSEW"
 DELTAS = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
 OPPOSITE = {"N": "S", "S": "N", "W": "E", "E": "W"}
+INF = 10**30
 
 
 def parse(
@@ -32,7 +32,7 @@ def parse(
     return recursive, mundane
 
 
-def base_transitions(grid: tuple[str, ...]) -> dict[tuple[Side, Side], float]:
+def base_transitions(grid: tuple[str, ...]) -> dict[tuple[Side, Side], int]:
     n = len(grid)
     doors = {
         "N": (0, grid[0].index(".")),
@@ -57,7 +57,7 @@ def base_transitions(grid: tuple[str, ...]) -> dict[tuple[Side, Side], float]:
                     distances[cell] = distances[i, j] + 1
                     q.append(cell)
         result.update(
-            ((start_side, end_side), distances.get(end, inf))
+            ((start_side, end_side), distances.get(end, INF))
             for end_side, end in doors.items()
         )
     return result
@@ -89,7 +89,7 @@ def expand(
                     inside = previous[child][side, end_side]
                     state = i, j, end_side
                     new_distance = distance + inside
-                    if new_distance >= distances.get(state, inf):
+                    if new_distance >= distances.get(state, INF):
                         continue
                     distances[state] = new_distance
                     heappush(q, (new_distance, state))
@@ -98,13 +98,13 @@ def expand(
                 if (
                     0 <= neighbor[0] < n
                     and 0 <= neighbor[1] < n
-                    and distance + 1 < distances.get(neighbor, inf)
+                    and distance + 1 < distances.get(neighbor, INF)
                 ):
                     distances[neighbor] = distance + 1
                     heappush(q, (distance + 1, neighbor))
             for end_side in SIDES:
                 current[start_side, end_side] = min(
-                    distances.get((*cell, end_side), inf)
+                    distances.get((*cell, end_side), INF)
                     for cell in ports[end_side]
                 )
         transitions[room] = current
@@ -128,8 +128,8 @@ def solve(text: str, expansions: int = 8) -> int:
         )
 
     result = transitions(expansions)["T"]["W", "E"]
-    assert result != inf
-    return int(result)
+    assert result != INF
+    return result
 
 
 if __name__ == "__main__":
