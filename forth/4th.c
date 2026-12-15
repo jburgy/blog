@@ -24,12 +24,18 @@
 #pragma clang diagnostic ignored "-Wcast-align"
 #endif
 
+#if __has_attribute(nonstring)
+#define NONSTRING __attribute__((nonstring))
+#else
+#define NONSTRING
+#endif
+
 #define NEXT do { cfa = (xt_t)*ip++; goto **(void **)cfa; } while (0)
 #define DEFCODE_(_link, _flags, _name, _label) \
     static struct { \
         struct word_t *link; \
         unsigned char flags; \
-        char name[sizeof(_name) - 1] __attribute__((nonstring)); \
+        char name[sizeof(_name) - 1] NONSTRING; \
         cell_t code[]; \
     } name_##_label __attribute__((used)) = {.link = (struct word_t *)(_link), .flags = (unsigned char)(_flags | ((sizeof _name) - 1)), .name = _name, .code = {(cell_t)&&code_##_label}}; \
 code_##_label
@@ -43,7 +49,7 @@ code_##_label
     static struct { \
         struct word_t *link; \
         unsigned char flags; \
-        char name[sizeof(_name) - 1] __attribute__((nonstring)); \
+        char name[sizeof(_name) - 1] NONSTRING; \
         cell_t code[]; \
     } name_##_label __attribute__((used)) = {.link = (struct word_t *)&name_##_link, .flags = (unsigned char)(_flags | ((sizeof _name) - 1)), .name = _name, .code = {(cell_t)&&DOCOL, __VA_ARGS__}}
 
