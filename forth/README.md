@@ -81,7 +81,7 @@ guarantee from the compiler: `__attribute__((musttail))`, `@call(.always_tail)`,
 
 | source | language | strategy | wasm | toolkit | notes | native ms (range) / rank | Wasmtime ms (range) / rank |
 | --- | --- | --- | :---: | --- | --- | ---: | ---: |
-| [4th.c](4th.c) | C | labels as values | ✅ | wasi-sdk clang (`npm run build:4th`) | Original; `NEXT` is `goto **target`; standalone Wasm used for Wasmtime | 58.1 (52.9-61.8) / 4 | 68.6 (58.5-82.0) / 3 |
+| [4th.c](4th.c) | C | labels as values | ✅ | wasi-sdk clang (`npm run build:4th`) | Original; `NEXT` is indirect threaded; `make 4th-32` selects 32-bit x86 cells on supported hosts; standalone Wasm uses 32-bit cells | 58.1 (52.9-61.8) / 4 | 68.6 (58.5-82.0) / 3 |
 | [5th.c](5th.c) | C | tail calls | ✅ | wasi-sdk clang | `NEXT` is `musttail return ip->word->code(...)`; standalone Wasm used for Wasmtime | 55.1 (49.7-58.8) / 1 | 233.8 (215.4-261.9) / 5 |
 | [jansforth.c](jansforth.c) | C | switch | — | — | Opcode enum, everything in one `memory[]` array | 75.4 (72.9-79.5) / 6 | — |
 | [recurse.c](recurse.c) | C | switch | — | — | `docol()` is the loop and recurses; return stack becomes a shadow stack | 76.4 (72.9-85.7) / 6 | — |
