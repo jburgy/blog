@@ -24,27 +24,42 @@
 #pragma clang diagnostic ignored "-Wcast-align"
 #endif
 
-#define NEXT do { target = *ip++; goto **target; } while (0)
+#if __has_attribute(nonstring)
+#define NONSTRING __attribute__((nonstring))
+#else
+#define NONSTRING
+#endif
+
+#define NEXT do { cfa = (xt_t)*ip++; goto **(void **)cfa; } while (0)
 #define DEFCODE_(_link, _flags, _name, _label) \
-    static struct word_t name_##_label __attribute__((used)) = {.link = _link, .flags = (unsigned char)(_flags | ((sizeof _name) - 1)), .name = _name, .code = {&&code_##_label}}; \
+    static struct { \
+        struct word_t *link; \
+        unsigned char flags; \
+        char name[sizeof(_name) - 1] NONSTRING; \
+        cell_t code[]; \
+    } name_##_label __attribute__((used)) = {.link = (struct word_t *)(_link), .flags = (unsigned char)(_flags | ((sizeof _name) - 1)), .name = _name, .code = {(cell_t)&&code_##_label}}; \
 code_##_label
 
-#define DEFCODE(_link, ...) DEFCODE_(&name_##_link, __VA_ARGS__)
+#define DEFCODE(_link, ...) DEFCODE_((struct word_t *)&name_##_link, __VA_ARGS__)
 #define DEFCONST(_link, _flags, _name, _label, _value) \
     DEFCODE(_link, _flags, _name, _label): \
-    push((intptr_t)_value); \
-    NEXT
+    do { intptr_t value_ = (intptr_t)_value; *--sp = value_; NEXT; } while (0)
 
 #define DEFWORD(_link, _flags, _name, _label, ...) \
-    static struct word_t name_##_label __attribute__((used)) = {.link = &name_##_link, .flags = (unsigned char)(_flags | ((sizeof _name) - 1)), .name = _name, .code = {&&DOCOL, __VA_ARGS__}}
+    static struct { \
+        struct word_t *link; \
+        unsigned char flags; \
+        char name[sizeof(_name) - 1] NONSTRING; \
+        cell_t code[]; \
+    } name_##_label __attribute__((used)) = {.link = (struct word_t *)&name_##_link, .flags = (unsigned char)(_flags | ((sizeof _name) - 1)), .name = _name, .code = {(cell_t)&&DOCOL, __VA_ARGS__}}
 
-#define CODE(word) name_##word.code
+#define CODE(word) ((cell_t)name_##word.code)
 
 /* https://gcc.gnu.org/onlinedocs/cpp/Stringizing.html */
 #define XSTR(x) STR(x)
 #define STR(x) #x
 
-#define STACK_SIZE (0x4000 / __SIZEOF_POINTER__) /* Number of elements in each stack */
+#define STACK_SIZE (0x4000 / (int)sizeof(cell_t)) /* Number of elements in each stack */
 
 #ifdef __wasi__
 /* wasi-libc has sbrk() (relative growth) but not Linux's brk() (absolute
@@ -82,20 +97,19 @@ enum SYS {SYS_read, SYS_write, SYS_open, SYS_close, SYS_brk=0x0c, SYS_exit=0x3c,
 
 enum Flags {F_IMMED=0x80, F_HIDDEN=0x20, F_LENMASK=0x1f};
 
-/* One threaded-code cell: a dispatch label, inline data, or an xt_t. */
-typedef void *cell_t;
-/* Execution token: pointer to a word's code[] array (what NEXT jumps through). */
+/* One threaded-code cell, 32 bits with -m32 and 64 bits otherwise. */
+typedef uintptr_t cell_t;
+/* Execution token: pointer to a word's code[] array. */
 typedef cell_t *xt_t;
 
 struct word_t {
     struct word_t *link;
     unsigned char flags;
-    char name[15]
+    char name[]
 #if __has_attribute(nonstring)
     __attribute__((nonstring))
 #endif
-    ;  /* big enough for builtins, forth words might overflow  */
-    cell_t code[];
+    ;
 };
 
 static char word_buffer[0x20];
@@ -160,109 +174,90 @@ static void *code_field_address(struct word_t *word)
 {
     size_t offset = offsetof(struct word_t, name) + (word->flags & F_LENMASK);
 
-    offset += __SIZEOF_POINTER__ - 1;
-    offset &= -((size_t)__SIZEOF_POINTER__);
-
-    if (offset < offsetof(struct word_t, code))
-        offset = offsetof(struct word_t, code);
+    offset += sizeof(cell_t) - 1;
+    offset &= -sizeof(cell_t);
 
     return ((char *)word) + offset;
-}
-
-static inline intptr_t forth_pop(intptr_t **sp, intptr_t *stack_end)
-{
-    (void)stack_end;
-    assert(*sp < stack_end);
-    return *(*sp)++;
-}
-
-static inline void forth_push(intptr_t **sp, intptr_t *stack, intptr_t value)
-{
-    (void)stack;
-    assert(*sp > stack);
-    *--(*sp) = value;
 }
 
 int main(int argc __attribute__((unused)), char *argv[])
 {
     /* https://briancallahan.net/blog/20200808.html */
     intptr_t stack[STACK_SIZE];  /* Parameter stack */
-    void *return_stack[STACK_SIZE]; /* Return stack */
+    cell_t return_stack[STACK_SIZE]; /* Return stack */
     intptr_t *sp = &stack[STACK_SIZE];  /* Save the initial data stack pointer in FORTH variable S0 (%esp) */
-    xt_t rsp = &return_stack[STACK_SIZE];  /* Initialize the return stack. (%ebp) */
-    register xt_t *ip, target;
-    register intptr_t a, b, c, d, *p;
-    char *r;
-    register char *s, **t;
-    register struct word_t *created;
-
-#define pop() forth_pop(&sp, stack + STACK_SIZE)
-#define push(value) forth_push(&sp, stack, value)
+    cell_t *rsp = &return_stack[STACK_SIZE];  /* Initialize the return stack. (%ebp) */
+    xt_t ip, cfa;
+    intptr_t state;
+    char *here;
+    struct word_t *latest;
+    intptr_t *s0;
+    intptr_t base;
 
 goto _start;
 
 DOCOL:
-    *--rsp = ip;
-    ip = (xt_t *)target + 1;
+    *--rsp = (cell_t)ip;
+    ip = cfa + 1;
     NEXT;
 
 DODOES:  /* http://www.lisphacker.com/temp/fixes.f */
-    *--rsp = ip;
-    ip = (xt_t *)target[1];
-    push((intptr_t)&target[2]);
+    *--rsp = (cell_t)ip;
+    ip = (xt_t)cfa[1];
+    *--sp = (intptr_t)&cfa[2];
     NEXT;
 
 DEFCODE_(NULL, 0, "DROP", DROP):
-    (void)pop();
+    ++sp;
     NEXT;
 DEFCODE(DROP, 0, "SWAP", SWAP):
-    a = pop();
-    b = pop();
-    push(a);
-    push(b);
+{
+    intptr_t first = sp[0];
+    sp[0] = sp[1];
+    sp[1] = first;
     NEXT;
+}
 DEFCONST(SWAP, 0, "DUP", DUP, sp[0]);
 DEFCONST(DUP, 0, "OVER", OVER, sp[1]);
 DEFCODE(OVER, 0, "ROT", ROT):
-    a = pop();
-    b = pop();
-    c = pop();
-    push(b);
-    push(a);
-    push(c);
+{
+    intptr_t a = sp[0];
+    sp[0] = sp[2];
+    sp[2] = sp[1];
+    sp[1] = a;
     NEXT;
+}
 DEFCODE(ROT, 0, "-ROT", NROT):
-    a = pop();
-    b = pop();
-    c = pop();
-    push(a);
-    push(c);
-    push(b);
+{
+    intptr_t a = sp[0];
+    sp[0] = sp[1];
+    sp[1] = sp[2];
+    sp[2] = a;
     NEXT;
+}
 DEFCODE(NROT, 0, "2DROP", TWODROP):
-    (void)pop();
-    (void)pop();
+    sp += 2;
     NEXT;
 DEFCODE(TWODROP, 0, "2DUP", TWODUP):
-    a = sp[0];
-    b = sp[1];
-    push(b);
-    push(a);
+    sp -= 2;
+    sp[0] = sp[2];
+    sp[1] = sp[3];
     NEXT;
 DEFCODE(TWODUP, 0, "2SWAP", TWOSWAP):
-    a = pop();
-    b = pop();
-    c = pop();
-    d = pop();
-    push(b);
-    push(a);
-    push(d);
-    push(c);
+{
+    intptr_t a = sp[0];
+    intptr_t b = sp[1];
+    sp[0] = sp[2];
+    sp[1] = sp[3];
+    sp[2] = a;
+    sp[3] = b;
     NEXT;
+}
 DEFCODE(TWOSWAP, 0, "?DUP", QDUP):
-    a = sp[0];
-    if (a)
-        push(a);
+    if (sp[0]) {
+        sp[-1] = sp[0];
+        --sp;
+    }
     NEXT;
 DEFCODE(QDUP, 0, "1+", INCR):
     ++sp[0];
@@ -277,154 +272,146 @@ DEFCODE(INCRP, 0, XSTR(__SIZEOF_POINTER__) "-", DECRP):
     sp[0] -= __SIZEOF_POINTER__;
     NEXT;
 DEFCODE(DECRP, 0, "+", ADD):
-    a = pop();
-    sp[0] += a;
+    sp[1] += sp[0];
+    ++sp;
     NEXT;
 DEFCODE(ADD, 0, "-", SUB):
-    a = pop();
-    sp[0] -= a;
+    sp[1] -= sp[0];
+    ++sp;
     NEXT;
 DEFCODE(SUB, 0, "*", MUL):
-    a = pop();
-    sp[0] *= a;
+    sp[1] *= sp[0];
+    ++sp;
     NEXT;
 DEFCODE(MUL, 0, "/MOD", DIVMOD):
-    b = pop();
-    a = pop();
-    if (!b) {
+{
+    intptr_t divisor = sp[0];
+    intptr_t dividend = sp[1];
+    if (!divisor) {
         (void)(write(STDERR_FILENO, "DIVISION BY ZERO\n", sizeof "DIVISION BY ZERO\n" - 1) + 1);
-        push(a);
-        push(b);
         NEXT;
     }
-    /* b == -1 would trap on INTPTR_MIN; negate unsigned to wrap instead */
-    push(b == -1 ? 0 : a % b);
-    push(b == -1 ? (intptr_t)(0 - (uintptr_t)a) : a / b);
+    /* -1 would trap on INTPTR_MIN; negate unsigned to wrap instead */
+    sp[1] = divisor == -1 ? 0 : dividend % divisor;
+    sp[0] = divisor == -1 ? (intptr_t)(0 - (uintptr_t)dividend) : dividend / divisor;
     NEXT;
+}
 DEFCODE(DIVMOD, 0, "=", EQU):
-    a = pop();
-    b = pop();
-    push(a == b ? -1 : 0);
+    sp[1] = sp[1] == sp[0] ? -1 : 0;
+    ++sp;
     NEXT;
 DEFCODE(EQU, 0, "<>", NEQU):
-    b = pop();
-    a = pop();
-    push(a == b ? 0 : -1);
+    sp[1] = sp[1] == sp[0] ? 0 : -1;
+    ++sp;
     NEXT;
 DEFCODE(NEQU, 0, "<", LT):
-    b = pop();
-    a = pop();
-    push(a < b ? -1 : 0);
+    sp[1] = sp[1] < sp[0] ? -1 : 0;
+    ++sp;
     NEXT;
 DEFCODE(LT, 0, ">", GT):
-    b = pop();
-    a = pop();
-    push(a > b ? -1 : 0);
+    sp[1] = sp[1] > sp[0] ? -1 : 0;
+    ++sp;
     NEXT;
 DEFCODE(GT, 0, "<=", LE):
-    b = pop();
-    a = pop();
-    push(a <= b ? -1 : 0);
+    sp[1] = sp[1] <= sp[0] ? -1 : 0;
+    ++sp;
     NEXT;
 DEFCODE(LE, 0, ">=", GE):
-    b = pop();
-    a = pop();
-    push(a >= b ? -1 : 0);
+    sp[1] = sp[1] >= sp[0] ? -1 : 0;
+    ++sp;
     NEXT;
 DEFCODE(GE, 0, "0=", ZEQU):
-    a = pop();
-    push(a ? 0 : -1);
+    sp[0] = sp[0] ? 0 : -1;
     NEXT;
 DEFCODE(ZEQU, 0, "0<>", ZNEQU):
-    a = pop();
-    push(a ? -1 : 0);
+    sp[0] = sp[0] ? -1 : 0;
     NEXT;
 DEFCODE(ZNEQU, 0, "0<", ZLT):
-    a = pop();
-    push(a < 0 ? -1 : 0);
+    sp[0] = sp[0] < 0 ? -1 : 0;
     NEXT;
 DEFCODE(ZLT, 0, "0>", ZGT):
-    a = pop();
-    push(a > 0 ? -1 : 0);
+    sp[0] = sp[0] > 0 ? -1 : 0;
     NEXT;
 DEFCODE(ZGT, 0, "0<=", ZLE):
-    a = pop();
-    push(a <= 0 ? -1 : 0);
+    sp[0] = sp[0] <= 0 ? -1 : 0;
     NEXT;
 DEFCODE(ZLE, 0, "0>=", ZGE):
-    a = pop();
-    push(a >= 0 ? -1 : 0);
+    sp[0] = sp[0] >= 0 ? -1 : 0;
     NEXT;
 DEFCODE(ZGE, 0, "AND", AND):
-    a = pop();
-    sp[0] &= a;
+    sp[1] &= sp[0];
+    ++sp;
     NEXT;
 DEFCODE(AND, 0, "OR", OR):
-    a = pop();
-    sp[0] |= a;
+    sp[1] |= sp[0];
+    ++sp;
     NEXT;
 DEFCODE(OR, 0, "XOR", XOR):
-    a = pop();
-    sp[0] ^= a;
+    sp[1] ^= sp[0];
+    ++sp;
     NEXT;
 DEFCODE(XOR, 0, "INVERT", INVERT):
     sp[0] = ~sp[0];
     NEXT;
 DEFCODE(INVERT, 0, "EXIT", EXIT):
-    ip = (xt_t *)*rsp++;
+    ip = (xt_t)*rsp++;
     NEXT;
 DEFCONST(EXIT, 0, "LIT", LIT, *ip++);
 DEFCODE(LIT, 0, "!", STORE):
-    p = (intptr_t *)pop();
-    *p = pop();
+{
+    intptr_t *address = (intptr_t *)sp[0];
+    *address = sp[1];
+    sp += 2;
     NEXT;
+}
 DEFCODE(STORE, 0, "@", FETCH):
-    p = (intptr_t *)pop();
-    push(*p);
+    sp[0] = *(intptr_t *)sp[0];
     NEXT;
 DEFCODE(FETCH, 0, "+!", ADDSTORE):
-    t = (char **)pop();
-    *t += pop();
+{
+    char **address = (char **)sp[0];
+    *address += sp[1];
+    sp += 2;
     NEXT;
+}
 DEFCODE(ADDSTORE, 0, "-!", SUBSTORE):
-    t = (char **)pop();
-    *t -= pop();
+{
+    char **address = (char **)sp[0];
+    *address -= sp[1];
+    sp += 2;
     NEXT;
+}
 DEFCODE(SUBSTORE, 0, "C!", STOREBYTE):
-    s = (char *)pop();
-    *s = (char)pop();
+{
+    char *address = (char *)sp[0];
+    *address = (char)sp[1];
+    sp += 2;
     NEXT;
+}
 DEFCODE(STOREBYTE, 0, "C@", FETCHBYTE):
-    s = (char *)pop();
-    push((unsigned char)*s);
+    sp[0] = (unsigned char)*(char *)sp[0];
     NEXT;
 DEFCODE(FETCHBYTE, 0, "C@C!", CCOPY):
+{
     /* ( source dest -- source+1 dest+1 ), per jonesforth.S: dest is on top,
        source is one cell below; both addresses are left incremented. Reads
-       sp[0]/sp[1] in place (neither is popped), so check both are still
-       in bounds the same way forth_pop() would. */
+       sp[0]/sp[1] in place (neither is popped). */
     assert(sp + 1 < stack + STACK_SIZE);
-    r = (char *)sp[0];
-    s = (char *)sp[1];
-    *r = *s;
-    sp[0] = (intptr_t)(r + 1);
-    sp[1] = (intptr_t)(s + 1);
+    char *destination = (char *)sp[0];
+    char *source = (char *)sp[1];
+    *destination = *source;
+    sp[0] = (intptr_t)(destination + 1);
+    sp[1] = (intptr_t)(source + 1);
     NEXT;
+}
 DEFCODE(CCOPY, 0, "CMOVE", CMOVE):
-    c = pop();
-    r = (char *)pop();
-    s = (char *)pop();
-    (void)memmove(r, s, (size_t)c);
+    (void)memmove((void *)sp[1], (void *)sp[2], (size_t)sp[0]);
+    sp += 3;
     NEXT;
-    intptr_t state;
 DEFCONST(CMOVE, 0, "STATE", STATE, &state);
-    char *here;
 DEFCONST(STATE, 0, "HERE", HERE, &here);
-    struct word_t *latest;
 DEFCONST(HERE, 0, "LATEST", LATEST, &latest);
-    intptr_t *s0;
 DEFCONST(LATEST, 0, "S0", SZ, &s0);
-    intptr_t base;
 DEFCONST(SZ, 0, "BASE", BASE, &base);
 DEFCONST(BASE, 0, "(ARGC)", ARGC, &argv[-1]);
 DEFCONST(ARGC, 0, "VERSION", VERSION, 47);
@@ -450,61 +437,71 @@ DEFCONST(__O_EXCL, 0, "O_TRUNC", __O_TRUNC, O_TRUNC);
 DEFCONST(__O_TRUNC, 0, "O_APPEND", __O_APPEND, O_APPEND);
 DEFCONST(__O_APPEND, 0, "O_NONBLOCK", __O_NONBLOCK, O_NONBLOCK);
 DEFCODE(__O_NONBLOCK, 0, ">R", TOR):
-    *--rsp = (void *)pop();
+    *--rsp = (cell_t)*sp++;
     NEXT;
 DEFCONST(TOR, 0, "R>", FROMR, *rsp++);
 DEFCONST(FROMR, 0, "RSP@", RSPFETCH, rsp);
 DEFCODE(RSPFETCH, 0, "RSP!", RSPSTORE):
-    rsp = (xt_t)pop();
+    rsp = (cell_t *)*sp++;
     NEXT;
 DEFCODE(RSPSTORE, 0, "RDROP", RDROP):
     ++rsp;
     NEXT;
 DEFCONST(RDROP, 0, "DSP@", DSPFETCH, sp);
 DEFCODE(DSPFETCH, 0, "DSP!", DSPSTORE):
-    a = pop();
-    sp = (intptr_t *)a;
+    sp = (intptr_t *)sp[0];
     NEXT;
 DEFCONST(DSPSTORE, 0, "KEY", KEY, key());
 DEFCODE(KEY, 0, "EMIT", EMIT):
-    putchar_unlocked((int)pop());
+    putchar_unlocked((int)*sp++);
     fflush_unlocked(stdout);
     NEXT;
 DEFCODE(EMIT, 0, "WORD", WORD):
-    push((intptr_t)word_buffer);
-    push(word());
+    sp -= 2;
+    sp[0] = word();
+    sp[1] = (intptr_t)word_buffer;
     NEXT;
 DEFCODE(WORD, 0, "NUMBER", NUMBER):
-    c = pop(); /* length of string */
-    s = (char *)pop(); /* start address of string */
-    push(number(s, (size_t)c, base, &r));
-    push(r - s - c);
+{
+    intptr_t count = sp[0];
+    char *string = (char *)sp[1];
+    char *end;
+
+    sp[1] = number(string, (size_t)count, base, &end);
+    sp[0] = end - string - count;
     NEXT;
+}
 DEFCODE(NUMBER, 0, "FIND", FIND):
-    c = pop();
-    s = (char *)pop();
-    created = find(latest, s, (size_t)c);
-    push((intptr_t)created);
+{
+    intptr_t count = sp[0];
+    char *string = (char *)sp[1];
+
+    sp[1] = (intptr_t)find(latest, string, (size_t)count);
+    ++sp;
     NEXT;
+}
 DEFCODE(FIND, 0, ">CFA", TCFA):
-    created = (struct word_t *)pop();
-    push((intptr_t)code_field_address(created));
+    sp[0] = (intptr_t)code_field_address((struct word_t *)sp[0]);
     NEXT;
 DEFWORD(TCFA, 0, ">DFA", TDFA, CODE(TCFA), CODE(INCRP), CODE(EXIT), CODE(EXIT));
 DEFCODE(TDFA, 0, "CREATE", CREATE):
-    c = pop();
-    s = (char *)pop();
-    created = (struct word_t *)((intptr_t)(here + __SIZEOF_POINTER__ - 1) & -__SIZEOF_POINTER__);
+{
+    intptr_t count = sp[0];
+    char *name = (char *)sp[1];
+    struct word_t *created = (struct word_t *)((intptr_t)(here + __SIZEOF_POINTER__ - 1) & -__SIZEOF_POINTER__);
+
     created->link = latest;
-    created->flags = (unsigned char)c;
-    memcpy(created->name, s, (size_t)c);
+    created->flags = (unsigned char)count;
+    memcpy(created->name, name, (size_t)count);
     here = (char *)code_field_address(created);
     latest = created;
+    sp += 2;
     NEXT;
+}
 DEFCODE(CREATE, 0, ",", COMMA):
-    p = (intptr_t *)here;
-    *p++ = pop();
-    here = (char *)p;
+    *(intptr_t *)here = sp[0];
+    here += sizeof(intptr_t);
+    ++sp;
     NEXT;
 DEFCODE(COMMA, F_IMMED, "[", LBRAC):
     state = 0;
@@ -516,11 +513,11 @@ DEFCODE(RBRAC, F_IMMED, "IMMEDIATE", IMMEDIATE):
     latest->flags ^= F_IMMED;
     NEXT;
 DEFCODE(IMMEDIATE, 0, "HIDDEN", HIDDEN):
-    created = (struct word_t *)pop();
-    created->flags ^= F_HIDDEN;
+    ((struct word_t *)sp[0])->flags ^= F_HIDDEN;
+    ++sp;
     NEXT;
 DEFWORD(HIDDEN, 0, "HIDE", HIDE, CODE(WORD), CODE(FIND), CODE(HIDDEN), CODE(EXIT));
-DEFWORD(HIDE, 0, ":", COLON, CODE(WORD), CODE(CREATE), CODE(LIT), &&DOCOL,
+DEFWORD(HIDE, 0, ":", COLON, CODE(WORD), CODE(CREATE), CODE(LIT), (cell_t)&&DOCOL,
     CODE(COMMA), CODE(LATEST), CODE(FETCH), CODE(HIDDEN), CODE(RBRAC), CODE(EXIT));
 DEFWORD(COLON, F_IMMED, ";", SEMICOLON, CODE(LIT), CODE(EXIT), CODE(COMMA),
     CODE(LATEST), CODE(FETCH), CODE(HIDDEN), CODE(LBRAC), CODE(EXIT));
@@ -529,121 +526,118 @@ DEFCODE(TICK, 0, "BRANCH", BRANCH):
     ip += ((intptr_t)*ip) / __SIZEOF_POINTER__;
     NEXT;
 DEFCODE(BRANCH, 0, "0BRANCH", ZBRANCH):
-    if (!pop())
+    if (!*sp++)
         goto code_BRANCH;
     ip++;
     NEXT;
 DEFCODE(ZBRANCH, 0, "LITSTRING", LITSTRING):
-    c = (intptr_t)*ip++;
-    push((intptr_t)ip);
-    push(c);
-    ip += (c + __SIZEOF_POINTER__) / __SIZEOF_POINTER__;
+{
+    intptr_t count = (intptr_t)*ip++;
+    sp -= 2;
+    sp[0] = count;
+    sp[1] = (intptr_t)ip;
+    ip += (count + __SIZEOF_POINTER__) / __SIZEOF_POINTER__;
     NEXT;
+}
 DEFCODE(LITSTRING, 0, "TELL", TELL):
-    c = pop();
-    s = (char *)pop();
-    (void)(write(STDOUT_FILENO, s, (size_t)c) + 1);
+    (void)(write(STDOUT_FILENO, (void *)sp[1], (size_t)sp[0]) + 1);
+    sp += 2;
     NEXT;
     static char errmsg[] = "PARSE ERROR: ";
 DEFCODE(TELL, 0, "INTERPRET", INTERPRET):
+{
     if (sp > s0) { /* ponytail: underflow noticed after the fact, overflow unchecked; per-word checks if needed */
         (void)(write(STDERR_FILENO, "STACK UNDERFLOW\n", sizeof "STACK UNDERFLOW\n" - 1) + 1);
         sp = s0;
     }
-    p = (intptr_t *)here;
-    c = word();
-    created = find(latest, word_buffer, (size_t)c);
+    intptr_t *destination = (intptr_t *)here;
+    intptr_t count = word();
+    struct word_t *created = find(latest, word_buffer, (size_t)count);
+    char *end;
+
     if (created) {
-        target = (xt_t)code_field_address(created);
+        cfa = (xt_t)code_field_address(created);
         if ((created->flags & F_IMMED) || !state)
-            goto **target;
-        *p++ = (intptr_t)target;
+            goto **(void **)cfa;
+        *destination++ = (intptr_t)cfa;
     } else {
-        a = number(word_buffer, (size_t)c, base, &r);
-        if (r == word_buffer) {
+        intptr_t value = number(word_buffer, (size_t)count, base, &end);
+        if (end == word_buffer) {
             (void)(write(STDERR_FILENO, errmsg, sizeof errmsg - 1) + 1);
-            (void)(write(STDERR_FILENO, word_buffer, (size_t)c) + 1);
+            (void)(write(STDERR_FILENO, word_buffer, (size_t)count) + 1);
             (void)(write(STDERR_FILENO, "\n", sizeof "\n" - 1) + 1);
         } else if (state) {
-            *p++ = (intptr_t)CODE(LIT);
-            *p++ = a;
+            *destination++ = (intptr_t)CODE(LIT);
+            *destination++ = value;
         } else
-            push(a);
+            *--sp = value;
     }
-    here = (char *)p;
+    here = (char *)destination;
     NEXT;
+}
 DEFWORD(INTERPRET, 0, "QUIT", QUIT, CODE(RZ), CODE(RSPSTORE), CODE(INTERPRET),
     CODE(BRANCH), (cell_t)(-2 * __SIZEOF_POINTER__), CODE(EXIT));
 DEFCODE(QUIT, 0, "CHAR", CHAR):
     word();
-    push((intptr_t)*word_buffer);
+    *--sp = (intptr_t)*word_buffer;
     NEXT;
 DEFCODE(CHAR, 0, "EXECUTE", EXECUTE):
-    target = (xt_t)pop();
-    goto **target;
+    cfa = (xt_t)*sp++;
+    goto **(void **)cfa;
 DEFCODE(EXECUTE, 0, "SYSCALL3", SYSCALL3):
-    a = pop();
-    b = pop();
-    c = pop();
-    d = pop();
-    switch (a) {
-    case SYS_open:  push(open((const char *)b, (int)c, (mode_t)d)); break;
-    case SYS_read:  push(read((int)b, (void *)c, (size_t)d)); break;
-    case SYS_write: push(write((int)b, (const void *)c, (size_t)d)); break;
-    default:        push(-1);
+    switch (sp[0]) {
+    case SYS_open:  sp[3] = open((const char *)sp[1], (int)sp[2], (mode_t)sp[3]); break;
+    case SYS_read:  sp[3] = read((int)sp[1], (void *)sp[2], (size_t)sp[3]); break;
+    case SYS_write: sp[3] = write((int)sp[1], (const void *)sp[2], (size_t)sp[3]); break;
+    default:        sp[3] = -1;
     }
+    sp += 3;
     NEXT;
 DEFCODE(SYSCALL3, 0, "SYSCALL2", SYSCALL2):
-    a = pop();
-    b = pop();
-    c = pop();
-    switch (a) {
-    case SYS_open:  push(open((const char *)b, (int)c)); break;
-    case SYS_creat: push(creat((const char *)b, (mode_t)c)); break;
+    switch (sp[0]) {
+    case SYS_open:  sp[2] = open((const char *)sp[1], (int)sp[2]); break;
+    case SYS_creat: sp[2] = creat((const char *)sp[1], (mode_t)sp[2]); break;
 #ifndef __wasi__
-    case SYS_access: push(access((const char *)b, (int)c)); break;
+    case SYS_access: sp[2] = access((const char *)sp[1], (int)sp[2]); break;
 #endif
-    default:        push(-1);
+    default:        sp[2] = -1;
     }
+    sp += 2;
     NEXT;
 DEFCODE(SYSCALL2, 0, "SYSCALL1", SYSCALL1):
-    a = pop();
-    b = pop();
-    switch (a) {
-    case SYS_exit:  exit((int)b);
-    case SYS_close: push(close((int)b)); break;
+    switch (sp[0]) {
+    case SYS_exit:  exit((int)sp[1]);
+    case SYS_close: sp[1] = close((int)sp[1]); break;
     case SYS_brk:   /* like jonesforth's raw brk: a non-zero argument asks to grow, the result is the break */
-        if (b)
-            (void)brk((void *)b);
-        push((intptr_t)sbrk(0));
+        if (sp[1])
+            (void)brk((void *)sp[1]);
+        sp[1] = (intptr_t)sbrk(0);
         break;
 #ifndef __wasi__
-    case SYS_setuid: push(setuid((uid_t)b)); break;
+    case SYS_setuid: sp[1] = setuid((uid_t)sp[1]); break;
 #endif
-    default:        push(-1);
+    default:        sp[1] = -1;
     }
+    ++sp;
     NEXT;
 DEFCODE(SYSCALL1, 0, "SYSCALL0", SYSCALL0):
-    a = pop();
-    switch (a) {
+    switch (sp[0]) {
 #ifndef __wasi__
-    case SYS_getuid: push((intptr_t)getuid()); break;
+    case SYS_getuid: sp[0] = (intptr_t)getuid(); break;
 #endif
-    default:         push(-1);
+    default:         sp[0] = -1;
     }
     NEXT;
 
-    static void *cold_start[] = {CODE(QUIT)};
+    static cell_t cold_start[] = {CODE(QUIT)};
 _start:
     state = 0;
     here = sbrk(0x10000);
     if (here == (char *)-1)
         exit(1);
-    latest = &name_SYSCALL0;
+    latest = (struct word_t *)&name_SYSCALL0;
     s0 = stack + STACK_SIZE;
     base = 10;
-    ip = (xt_t *)cold_start;
+    ip = cold_start;
     NEXT;  /* Run interpreter! */
 }
-#undef push
-#undef pop

@@ -21,6 +21,9 @@ jansforth-rs: Cargo.toml jansforth.rs
 % : %.c
 	$(CC) $(CFLAGS) -mstackrealign -o $@ $^
 
+4th-32: 4th.c
+	$(CC) $(CFLAGS) -m32 -mstackrealign -o $@ $^
+
 5th-cpp: 5th.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
@@ -84,6 +87,6 @@ jansforth-% : jansforth-%.c
 5th-preserve-none : CFLAGS += -DPRESERVE_NONE
 
 clean :
-	$(RM) 4th 5th 5th-cpp 5th-cpp.wasm jansforth recurse recurse-chicken web/4th.wasm
+	$(RM) 4th 4th-32 5th 5th-cpp 5th-cpp.wasm jansforth recurse recurse-chicken web/4th.wasm
 	$(RM) $(patsubst 5th-opt/%.diff,5th-%,$(wildcard 5th-opt/*.diff)) 5th-order-*
 	$(RM) $(patsubst jansforth-patches/%.diff,jansforth-%,$(wildcard jansforth-patches/*.diff)) jansforth-*.c
