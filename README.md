@@ -28,7 +28,7 @@ holds the code the prose talks about.
 The [n-body demo](https://bur.gy/blog/nbody/) renders matplotlib frames in a
 Python worker and plays them in a responsive, light/dark-aware viewer. Use
 Play, Pause, Rewind, or the frame slider to explore the animation; controls
-become available as soon as the first frame arrives.
+become available as frames arrive, and playback starts once rendering finishes.
 
 ## How a demo reaches the page
 

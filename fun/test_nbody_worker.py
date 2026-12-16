@@ -46,32 +46,44 @@ def test_worker_messages():
     messages = []
     polyscript = SimpleNamespace(xworker=SimpleNamespace(postMessage=messages.append))
     demo = SimpleNamespace(
-        integrate=lambda: range(1234), frames=lambda xs: iter([b"png1", b"png2"])
+        FRAME_STRIDE=200,
+        integrate=lambda: range(400),
+        frames=lambda xs: iter([b"png1", b"png2"]),
     )
     with patch.dict(sys.modules, {"polyscript": polyscript, "nbody_demo": demo}):
         runpy.run_path(str(Path(__file__).with_name("nbody_worker.py")))
 
     assert messages == [
         "status:integrating\u2026",
+        "frames:2",
         "frame:cG5nMQ==",
         "status:drawing frame 1\u2026",
         "frame:cG5nMg==",
         "status:drawing frame 2\u2026",
-        "status:1,234 steps",
+        "ready",
+        "status:400 steps",
     ]
     with patch("asyncio.create_task", lambda coro: coro.close()):
-        for data in messages:
+        for data in messages[:5]:
+            worker.onmessage(SimpleNamespace(data=data))
+        assert img.src == "data:image/png;base64,cG5nMg=="
+        assert seek.value == "1"
+        assert seek.max == "1"
+        assert play_button.disabled
+        assert pause_button.disabled
+        handlers["#nbody-rewind"](None)
+        for data in messages[5:]:
             worker.onmessage(SimpleNamespace(data=data))
     worker.onmessage(SimpleNamespace(data="unrelated"))
     worker.onmessage(SimpleNamespace(data=None))
-    assert status.textContent == "1,234 steps"
+    assert status.textContent == "400 steps"
     assert img.src == "data:image/png;base64,cG5nMQ=="
     assert not img.hidden
     assert not rewind_button.disabled
     assert not seek.disabled
     assert seek.max == "1"
-    assert play_button.disabled
-    assert not pause_button.disabled
+    assert not play_button.disabled
+    assert pause_button.disabled
 
     handlers["#nbody-pause"](None)
     assert not play_button.disabled
