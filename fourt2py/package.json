@@ -10,7 +10,7 @@
     "benchmark": "npm run build:wasm && node web/benchmark.mjs"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^4.1.11",
-    "vitest": "^4.1.11"
+    "@vitest/coverage-v8": "^4.1.12",
+    "vitest": "^4.1.12"
   }
 }

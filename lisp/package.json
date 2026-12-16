@@ -24,7 +24,7 @@
   "homepage": "https://github.com/jburgy/blog#readme",
   "devDependencies": {
     "uwasi": "^1.6.0",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "type": "module",
   "exports": {

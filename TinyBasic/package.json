@@ -8,7 +8,7 @@
   "main": "worker.js",
   "devDependencies": {
     "uwasi": "^1.6.0",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "scripts": {
     "test": "npm run asbuild:wasi && vitest run",
