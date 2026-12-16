@@ -71,7 +71,7 @@ def frames(
     xs: np.ndarray, stride: int = FRAME_STRIDE, dpi: int = 80
 ) -> Iterator[bytes]:
     """Yield one PNG at a time, keeping worker memory bounded."""
-    from matplotlib import pyplot as plt  # ty: ignore[import-not-found]
+    from matplotlib import pyplot as plt
 
     pos = xs.T  # (n, 3, steps)
     fig = plt.figure(figsize=(8, 6), dpi=dpi)
