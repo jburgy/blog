@@ -74,7 +74,8 @@ def set_status(text):
 
 frames = []
 index = 0
-playing = True
+playing = False
+user_controlled = False
 
 
 def show_frame():
@@ -101,7 +102,8 @@ def pause(event):
 
 @when("click", "#nbody-rewind")
 def rewind(event):
-    global index
+    global index, user_controlled
+    user_controlled = True
     set_playing(False)
     index = 0
     show_frame()
@@ -109,22 +111,23 @@ def rewind(event):
 
 @when("input", "#nbody-seek")
 def scrub(event):
-    global index
+    global index, user_controlled
+    user_controlled = True
     set_playing(False)
     index = int(seek.value)
     show_frame()
 
 
 def add_frame(b64):
+    global index
     frames.append("data:image/png;base64," + b64)
-    seek.max = str(len(frames) - 1)
     if len(frames) == 1:
         img.hidden = False
         rewind_button.disabled = False
         seek.disabled = False
-        set_playing(True)
+    if not user_controlled:
+        index = len(frames) - 1
         show_frame()
-        asyncio.create_task(play())
 
 
 async def play():
@@ -141,8 +144,17 @@ def on_message(event):
     if isinstance(data, str):
         if data.startswith("status:"):
             set_status(data[7:])
+        elif data.startswith("frames:"):
+            seek.max = str(int(data[7:]) - 1)
         elif data.startswith("frame:"):
             add_frame(data[6:])
+        elif data == "ready":
+            global index
+            if not user_controlled:
+                index = 0
+                set_playing(True)
+                show_frame()
+            asyncio.create_task(play())
 
 
 worker.onmessage = on_message

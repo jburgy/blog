@@ -31,6 +31,7 @@ v0 = np.array([
     [2.96460137564761618e-03, 2.37847173959480950e-03, -2.96589568540237556e-05],
     [2.68067772490389322e-03, 1.62824170038242295e-03, -9.51592254519715870e-05],
 ]).T * 365.24
+FRAME_STRIDE = 200
 m = np.array([
     1.0,
     9.54791938424326609e-04,
@@ -66,12 +67,10 @@ def integrate(steps: int = 20_000, dt: float = 0.01) -> np.ndarray:
     return xs
 
 
-def frames(xs: np.ndarray, stride: int = 200, dpi: int = 60) -> Iterator[bytes]:
-    """Yield one PNG per frame from a single reused figure.
-
-    Only one frame is alive at a time, instead of the whole animation as one
-    huge base64 string (which ran Pyodide out of memory).
-    """
+def frames(
+    xs: np.ndarray, stride: int = FRAME_STRIDE, dpi: int = 80
+) -> Iterator[bytes]:
+    """Yield one PNG at a time, keeping worker memory bounded."""
     from matplotlib import pyplot as plt
 
     pos = xs.T  # (n, 3, steps)
