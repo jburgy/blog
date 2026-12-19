@@ -4,41 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Outer solar system n-body demo</title>
-    <style>
-        :root { color-scheme: light dark; }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 12px;
-            color: CanvasText;
-            background: Canvas;
-            font: 1rem/1.5 system-ui, sans-serif;
-        }
-        main { max-width: 760px; margin: auto; }
-        #nbody-status { margin: 0 0 12px; }
-        #nbody-anim {
-            width: 100%;
-            aspect-ratio: 4 / 3;
-            background: white;
-            border: 1px solid GrayText;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-        #nbody-anim img:not([hidden]) { display: block; width: 100%; height: auto; }
-        .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-        button { padding: 8px 16px; font: inherit; cursor: pointer; }
-        button:disabled { cursor: default; }
-        #nbody-seek { width: 100%; margin: 8px 0; }
-    </style>
-    <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css">
-    <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
+    <link rel="stylesheet" href="./nbody.css">
 </head>
-<body>
-    <main>
+<body class="nbody-page">
+    <main class="nbody-demo">
         <p id="nbody-status" role="status">Loading Python&hellip;</p>
-        <div id="nbody-anim">
-            <img id="nbody-image" alt="Animated orbits of the outer solar system" hidden>
-        </div>
+        <svg id="nbody-anim" viewBox="0 0 760 570" tabindex="0" role="img"
+             aria-label="Animated 3D orbits of the outer solar system. Drag to rotate and use the mouse wheel to zoom.">
+            <g data-role="grid" fill="none"></g>
+            <g data-role="trails" fill="none"></g>
+            <g data-role="bodies"></g>
+        </svg>
         <div class="controls" role="group" aria-label="Animation playback">
             <button id="nbody-rewind" type="button" disabled>Rewind</button>
             <button id="nbody-play" type="button" disabled>Play</button>
@@ -48,116 +24,6 @@
                aria-label="Animation frame" disabled>
     </main>
 
-    <script type="mpy">
-import asyncio
-
-from pyscript import PyWorker, document, when
-
-status = document.querySelector("#nbody-status")
-img = document.querySelector("#nbody-image")
-play_button = document.querySelector("#nbody-play")
-pause_button = document.querySelector("#nbody-pause")
-rewind_button = document.querySelector("#nbody-rewind")
-seek = document.querySelector("#nbody-seek")
-
-# Rendering stays in the worker; only individual PNG frames cross over.
-worker = PyWorker(
-    "./nbody_worker.py",
-    type="pyodide",
-    config='{"sync_main_only": true, "packages": ["numpy", "matplotlib"], "files": {"./nbody_demo.py": "./nbody_demo.py"}}',
-)
-
-
-def set_status(text):
-    status.textContent = text
-
-
-frames = []
-index = 0
-playing = False
-user_controlled = False
-
-
-def show_frame():
-    img.src = frames[index]
-    seek.value = str(index)
-
-
-def set_playing(value):
-    global playing
-    playing = value
-    play_button.disabled = value
-    pause_button.disabled = not value
-
-
-@when("click", "#nbody-play")
-def resume(event):
-    set_playing(True)
-
-
-@when("click", "#nbody-pause")
-def pause(event):
-    set_playing(False)
-
-
-@when("click", "#nbody-rewind")
-def rewind(event):
-    global index, user_controlled
-    user_controlled = True
-    set_playing(False)
-    index = 0
-    show_frame()
-
-
-@when("input", "#nbody-seek")
-def scrub(event):
-    global index, user_controlled
-    user_controlled = True
-    set_playing(False)
-    index = int(seek.value)
-    show_frame()
-
-
-def add_frame(b64):
-    global index
-    frames.append("data:image/png;base64," + b64)
-    if len(frames) == 1:
-        img.hidden = False
-        rewind_button.disabled = False
-        seek.disabled = False
-    if not user_controlled:
-        index = len(frames) - 1
-        show_frame()
-
-
-async def play():
-    global index
-    while True:
-        if playing:
-            index = (index + 1) % len(frames)
-            show_frame()
-        await asyncio.sleep(0.03)
-
-
-def on_message(event):
-    data = event.data
-    if isinstance(data, str):
-        if data.startswith("status:"):
-            set_status(data[7:])
-        elif data.startswith("frames:"):
-            seek.max = str(int(data[7:]) - 1)
-        elif data.startswith("frame:"):
-            add_frame(data[6:])
-        elif data == "ready":
-            global index
-            if not user_controlled:
-                index = 0
-                set_playing(True)
-                show_frame()
-            asyncio.create_task(play())
-
-
-worker.onmessage = on_message
-    </script>
+    <script type="module" src="./nbody.mjs"></script>
 </body>
 </html>

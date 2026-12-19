@@ -1,0 +1,58 @@
+.nbody-page {
+    margin: 0;
+    padding: 12px;
+    color: CanvasText;
+    background: Canvas;
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.nbody-demo,
+.nbody-demo * {
+    box-sizing: border-box;
+}
+
+.nbody-demo {
+    max-width: 760px;
+    margin: auto;
+}
+
+.nbody-demo #nbody-status {
+    margin: 0 0 12px;
+}
+
+.nbody-demo #nbody-anim {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: Canvas;
+    border: 1px solid GrayText;
+    border-radius: 8px;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.nbody-demo #nbody-anim [data-role="grid"] {
+    stroke: GrayText;
+    stroke-opacity: 0.3;
+}
+
+.nbody-demo .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.nbody-demo button {
+    padding: 8px 16px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nbody-demo button:disabled {
+    cursor: default;
+}
+
+.nbody-demo #nbody-seek {
+    width: 100%;
+    margin: 8px 0;
+}
