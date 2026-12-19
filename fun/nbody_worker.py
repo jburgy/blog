@@ -38,24 +38,25 @@ def positions(
     steps: int = 20_000, dt: float = 0.01, stride: int = FRAME_STRIDE
 ) -> Iterator[np.ndarray]:
     """Yield flattened positions (xyz for each body) every ``stride`` steps."""
-    x, v = x0.copy(), v0.copy()
+    # Track u = v dt so that dt folds into the mass matrix: u += dt² a; x += u.
+    x, u = x0.copy(), np.ascontiguousarray(v0 * dt)
     n = x.shape[1]
-    diag = np.eye(n, dtype=bool)
+    eye = np.eye(n)
+    mdt = dt * dt * m * (1.0 - eye)  # mdt[i, j] = dt² m_j, zero on the diagonal
     d = np.empty((3, n, n))  # d[k, i, j] = x[k, j] - x[k, i]
     r2 = np.empty((n, n))
     w = np.empty((n, n))
-    a = np.empty_like(x)
+    du = np.empty_like(x)
     for step in range(1, steps + 1):
         np.subtract(x[:, None, :], x[:, :, None], out=d)
         np.einsum("kij,kij->ij", d, d, out=r2)
-        r2[diag] = 1.0  # self-pairs contribute nothing, avoid 0/0
+        r2 += eye  # self-pairs contribute nothing, avoid 0/0
         np.sqrt(r2, out=w)
         np.multiply(r2, w, out=w)
-        np.divide(m, w, out=w)  # m_j / r_ij³
-        w[diag] = 0.0
-        np.einsum("kij,ij->ki", d, w, out=a)
-        v += a * dt
-        x += v * dt
+        np.divide(mdt, w, out=w)  # dt² m_j / r_ij³
+        np.einsum("kij,ij->ki", d, w, out=du)
+        u += du
+        x += u
         if step % stride == 0:
             yield x.T.copy().ravel()
 
