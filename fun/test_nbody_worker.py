@@ -45,3 +45,21 @@ def test_positions():
     assert all(frame.shape == (15,) for frame in frames)
     assert not np.shares_memory(frames[0], frames[1])
     assert frames[0][3] != frames[1][3]
+
+
+def test_positions_match_direct_summation():
+    worker = runpy.run_path(str(Path(__file__).with_name("nbody_worker.py")))
+    x0, v0, m = worker["x0"], worker["v0"], worker["m"]
+    dt, steps = 0.01, 100
+    x, v = x0.copy(), v0.copy()
+    for _ in range(steps):
+        a = np.zeros_like(x)
+        for i in range(x.shape[1]):
+            for j in range(x.shape[1]):
+                if i != j:
+                    delta = x[:, j] - x[:, i]
+                    a[:, i] += m[j] * delta / np.linalg.norm(delta) ** 3
+        v += a * dt
+        x += v * dt
+    (frame,) = worker["positions"](steps=steps, dt=dt, stride=steps)
+    np.testing.assert_allclose(frame, x.T.ravel(), rtol=1e-12)
