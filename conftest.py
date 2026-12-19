@@ -23,7 +23,6 @@ collect_ignore = [
     "fun/html_elements.py",
     "fun/oecd.py",
     "fun/nbody.py",
-    "fun/nbody_demo.py",
     "fun/nbody_worker.py",
     "fun/store_sa.py",
     "jonesforth",

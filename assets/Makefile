@@ -1,7 +1,7 @@
 # matcher.mjs fetches ../regexp.f and ../../jonesforth/jonesforth.f, so keep the repo layout
 REGEXP = $(addprefix regexp/,web/index.html web/demo.mjs web/matcher.mjs web/forth.mjs regexp.f)
 FOURT2PY = $(addprefix fourt2py/,web/index.html web/demo.mjs web/spectrum.mjs web/chart.mjs web/oscilloscope.mjs web/fourt.pow2.mjs)
-NBODY = $(addprefix nbody/,index.html nbody_demo.py nbody_worker.py)
+NBODY = $(addprefix nbody/,index.html nbody.css nbody.mjs nbody_worker.mjs nbody_worker.py)
 ISING = $(addprefix ising/,index.html demo.mjs lattice.mjs)
 RESISTOR_NETWORK = $(addprefix resistor-network/,index.html demo.mjs lattice.mjs)
 SLIP = $(addprefix slip/,index.html demo.css demo.mjs worker.mjs)
@@ -139,7 +139,15 @@ nbody/index.html : ../fun/nbody.html
 	@mkdir -p $(@D)
 	cp $< $@
 
-nbody/nbody_demo.py : ../fun/nbody_demo.py
+nbody/nbody.css : ../fun/nbody.css
+	@mkdir -p $(@D)
+	cp $< $@
+
+nbody/nbody.mjs : ../fun/nbody.mjs
+	@mkdir -p $(@D)
+	cp $< $@
+
+nbody/nbody_worker.mjs : ../fun/nbody_worker.mjs
 	@mkdir -p $(@D)
 	cp $< $@
 
