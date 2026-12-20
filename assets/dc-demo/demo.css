@@ -1,0 +1,40 @@
+.dc-demo {
+    overflow-x: auto;
+}
+
+.dc-demo-row {
+    display: flow-root;
+    margin-left: 0;
+}
+
+.dc-demo-row > div {
+    float: left;
+}
+
+.dc-demo .dc-demo-range {
+    float: right;
+    margin-right: 15px;
+}
+
+.dc-demo .table {
+    border-collapse: collapse;
+}
+
+.dc-demo .table td,
+.dc-demo .table th {
+    border-top: 1px solid #ddd;
+    line-height: 20px;
+    padding: 8px;
+}
+
+.dc-demo .info {
+    background-color: #d9edf7;
+}
+
+.dc-demo .clearfix {
+    clear: both;
+}
+
+#monthly-volume-chart g.y {
+    display: none;
+}

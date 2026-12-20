@@ -4,6 +4,6 @@ name = "dc.js"
 "https://raw.githubusercontent.com/dc-js/dc.js/refs/heads/develop/web-src/ndx.csv" = "./ndx.csv"
 
 [js_modules.main]
-"https://esm.sh/d3@7.9.0?bundle" = "d3"
-"https://esm.sh/crossfilter2@1.5.4?bundle" = "crossfilter"
-"https://esm.sh/dc@4.2.7?bundle" = "dc"
+"https://esm.sh/d3@7.9.0/es2022/d3.bundle.mjs" = "d3"
+"https://esm.sh/crossfilter2@1.5.4/es2022/crossfilter2.bundle.mjs" = "crossfilter"
+"https://esm.sh/dc@4.2.7/es2022/dc.bundle.mjs" = "dc"
