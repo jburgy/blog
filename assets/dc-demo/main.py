@@ -120,15 +120,23 @@ dateFormat = d3.timeFormat(dateFormatSpecifier)
 
 with open("./ndx.csv") as stream:
     data = []
-    for row in csv.DictReader(stream):
-        date = dt.datetime.strptime(row["date"], dateFormatSpecifier).date()
+    rows = csv.reader(stream)
+    columns = {name: index for index, name in enumerate(next(rows))}
+    weekdays = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    for row in rows:
+        date_text = row[columns["date"]]
+        open_price = row[columns["open"]]
+        close = row[columns["close"]]
+        volume = row[columns["volume"]]
+        month, day, year = map(int, date_text.split("/"))
+        date = dt.date(year, month, day)
         data.append(
             {
                 "date": date,
-                "open": float(row["open"]),
-                "close": float(row["close"]),
-                "volume": int(row["volume"]),
-                "day": date.strftime("%a"),
+                "open": float(open_price),
+                "close": float(close),
+                "volume": int(volume),
+                "day": weekdays[date.weekday()],
                 "month": date.replace(day=1),
                 "quarter": f"Q{(date.month - 1) // 3 + 1}",
                 "year": date.year,
