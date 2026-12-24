@@ -31,10 +31,10 @@ def second_half(buttons: list[tuple[int, ...]], joltages: list[tuple[int, ...]])
                     A_eq[i, j] = 1
         sol = optimize.linprog(
             [1] * len(button), A_eq=A_eq, b_eq=joltage, integrality=1
-        )  # ty: ignore[no-matching-overload]
-        assert sol.success
+        )
+        assert sol.success and sol.x is not None
         # MILP output is float; int() would truncate 2.9999999996 to 2.
-        total += round(sum(sol.x))
+        total += round(sol.x.sum())
     return total
 
 
