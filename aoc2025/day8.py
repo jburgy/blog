@@ -1,3 +1,11 @@
+# /// script
+# requires-python = ">=3.13"
+# dependencies = [
+#     "numpy",
+#     "scipy",
+# ]
+# ///
+
 from itertools import combinations
 from math import prod
 from typing import Generator
