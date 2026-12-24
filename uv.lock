@@ -26,14 +26,14 @@ wheels = [
 
 [[package]]
 name = "ampl-module-highs"
-version = "20251121"
+version = "20261126"
 source = { registry = "https://pypi.ampl.com/" }
 wheels = [
-    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-macosx_10_9_universal2.whl", hash = "sha256:12733368ad7c8d4068ff6743c78040308b348da34b8a5006fc2af0bf9c933c8d" },
-    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-macosx_10_9_x86_64.whl", hash = "sha256:1f198c11007864033fa37592b69257eee9ece523da72852cc4bb1a703e7dc973" },
-    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-manylinux2010_x86_64.whl", hash = "sha256:3a9edc9e38580087678813d43e4efeefe4ad33cff8439b7004057034095d97eb" },
-    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-manylinux2014_aarch64.whl", hash = "sha256:89edb78136754fb9bd4de0c0c5b20b5b5d91d238b59fe2b13114e157e5f993f1" },
-    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-win_amd64.whl", hash = "sha256:564cf9ffd112ed19e811cae7d6d83ac240e98193fab032aab11ff4d21f8ffbc8" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20261126-py3-none-macosx_10_9_universal2.whl", hash = "sha256:712fd22cb942a037508730cde665a7d0e2af6053781dcf1342e77d751771937c" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20261126-py3-none-macosx_10_9_x86_64.whl", hash = "sha256:df8b3fbe28e2e1f2411354bf319cc419bb20ba9f9a4eb97e8c69d23c998842f4" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20261126-py3-none-manylinux2010_x86_64.whl", hash = "sha256:716b7c1be3764f5211ea7edde45cabaec3438a4dfda0e17ca4a2fdb87b5173c4" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20261126-py3-none-manylinux2014_aarch64.whl", hash = "sha256:3398d569bc217eb74978e539fbe9da256d5494114964bfa3ffb6b2892771bed7" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20261126-py3-none-win_amd64.whl", hash = "sha256:d27c7baa4a69589dd1a128c12a799939dc13a5bd7b77c0824fb25075742a77c2" },
 ]
 
 [[package]]
