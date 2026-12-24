@@ -15,22 +15,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "ampl-module-base>=20250901",
-    "ampl-module-highs>=20251015",
-    "amplpy>=0.15.2",
-    "interpreters-pep-734",
-    "meson",
     "meson-python",
     "ninja",
-    "pandas",
-    "pandas-stubs>=3.0.0.260204",
     "pytest",
     "pytest-cov>=7.1.0",
     "pytest-github-report",
     "scipy",
     "scipy-stubs>=1.17.1.4",
-    "sqlalchemy",
-    "sympy",
     "ziglang",
 ]
 
@@ -60,9 +51,6 @@ omit = [
 [tool.uv]
 # Editable meson-python rebuilds need ninja from .venv, not a transient isolated build env.
 no-build-isolation-package = ["blog"]
-
-[[tool.uv.index]]
-url = "https://pypi.ampl.com/"
 
 [tool.uv.sources]
 puzzlekit = { git = "https://github.com/jburgy/puzzlekit.git", branch = "main" }

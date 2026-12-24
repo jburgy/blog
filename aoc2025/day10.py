@@ -1,3 +1,10 @@
+# /// script
+# requires-python = ">=3.13"
+# dependencies = [
+#     "scipy",
+# ]
+# ///
+
 from functools import reduce
 from itertools import combinations
 from operator import xor

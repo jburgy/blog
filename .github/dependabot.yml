@@ -4,17 +4,9 @@
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
-# pyproject.toml's [[tool.uv.index]]; Dependabot's proxy only reaches indexes
-# declared here.
-registries:
-  ampl:
-    type: python-index
-    url: https://pypi.ampl.com/
 updates:
   - package-ecosystem: "uv" # managed by uv (uv.lock)
     directory: "/" # Location of package manifests
-    registries:
-      - ampl
     schedule:
       interval: "weekly"
     # Puzzle inputs and word lists (e.g. fun/corncob_lowercase.txt) are not
