@@ -5,7 +5,11 @@
 
 version: 2
 updates:
-  - package-ecosystem: "uv" # managed by uv (uv.lock); "pip" timed out
+  - package-ecosystem: "uv" # managed by uv (uv.lock)
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    # Puzzle inputs and word lists (e.g. fun/corncob_lowercase.txt) are not
+    # requirements files, but Dependabot parses every *.txt as one.
+    exclude-paths:
+      - "**/*.txt"
