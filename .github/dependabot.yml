@@ -21,3 +21,13 @@ updates:
     # requirements files, but Dependabot parses every *.txt as one.
     exclude-paths:
       - "**/*.txt"
+    # numpy is capped by numpy-typing-compat (via scipy-stubs -> optype), so
+    # bumping any of them alone fails with "No files have changed".
+    groups:
+      numpy-stack:
+        patterns:
+          - "numpy"
+          - "numpy-typing-compat"
+          - "optype"
+          - "scipy"
+          - "scipy-stubs"
