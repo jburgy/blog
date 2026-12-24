@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -17,11 +17,11 @@ name = "ampl-module-base"
 version = "20250901"
 source = { registry = "https://pypi.ampl.com/" }
 wheels = [
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-base/ampl_module_base-20250901-py3-none-macosx_10_9_universal2.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-base/ampl_module_base-20250901-py3-none-macosx_10_9_x86_64.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-base/ampl_module_base-20250901-py3-none-manylinux2010_x86_64.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-base/ampl_module_base-20250901-py3-none-manylinux2014_aarch64.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-base/ampl_module_base-20250901-py3-none-win_amd64.whl" },
+    { url = "https://pypi.ampl.com/ampl-module-base/ampl_module_base-20250901-py3-none-macosx_10_9_universal2.whl", hash = "sha256:777696f85a05cccca34ade75fc20ba36d568656ce472681dea193eeb954aa5a2" },
+    { url = "https://pypi.ampl.com/ampl-module-base/ampl_module_base-20250901-py3-none-macosx_10_9_x86_64.whl", hash = "sha256:958e2c81359d6642f653f6c864d24a847163604f4367d7126bec24c2291182ac" },
+    { url = "https://pypi.ampl.com/ampl-module-base/ampl_module_base-20250901-py3-none-manylinux2010_x86_64.whl", hash = "sha256:245465647bc1d6c8394065eb596b8ec87623cc9d51276ef55887e50909b1e233" },
+    { url = "https://pypi.ampl.com/ampl-module-base/ampl_module_base-20250901-py3-none-manylinux2014_aarch64.whl", hash = "sha256:266d8096044ec3f04f1b798509bff4c5f03f763020285a94477d96ae3d220c27" },
+    { url = "https://pypi.ampl.com/ampl-module-base/ampl_module_base-20250901-py3-none-win_amd64.whl", hash = "sha256:b585934401ebb96de19609ff44b2bdd12e52c345ab167150bf68231a8a162a7a" },
 ]
 
 [[package]]
@@ -29,11 +29,11 @@ name = "ampl-module-highs"
 version = "20251121"
 source = { registry = "https://pypi.ampl.com/" }
 wheels = [
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-highs/ampl_module_highs-20251121-py3-none-macosx_10_9_universal2.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-highs/ampl_module_highs-20251121-py3-none-macosx_10_9_x86_64.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-highs/ampl_module_highs-20251121-py3-none-manylinux2010_x86_64.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-highs/ampl_module_highs-20251121-py3-none-manylinux2014_aarch64.whl" },
-    { url = "https://portal.ampl.com/dl/pypi/ampl-module-highs/ampl_module_highs-20251121-py3-none-win_amd64.whl" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-macosx_10_9_universal2.whl", hash = "sha256:12733368ad7c8d4068ff6743c78040308b348da34b8a5006fc2af0bf9c933c8d" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-macosx_10_9_x86_64.whl", hash = "sha256:1f198c11007864033fa37592b69257eee9ece523da72852cc4bb1a703e7dc973" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-manylinux2010_x86_64.whl", hash = "sha256:3a9edc9e38580087678813d43e4efeefe4ad33cff8439b7004057034095d97eb" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-manylinux2014_aarch64.whl", hash = "sha256:89edb78136754fb9bd4de0c0c5b20b5b5d91d238b59fe2b13114e157e5f993f1" },
+    { url = "https://pypi.ampl.com/ampl-module-highs/ampl_module_highs-20251121-py3-none-win_amd64.whl", hash = "sha256:564cf9ffd112ed19e811cae7d6d83ac240e98193fab032aab11ff4d21f8ffbc8" },
 ]
 
 [[package]]
@@ -757,14 +757,14 @@ wheels = [
 
 [[package]]
 name = "scipy-stubs"
-version = "1.17.1.4"
+version = "1.18.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "optype", extra = ["numpy"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d1/75/d944a11fca64aa84fbb4bfcf613b758319c6103cb30a304a0e9727009d62/scipy_stubs-1.17.1.4.tar.gz", hash = "sha256:cae00c5207aa62ceb4bcadea202d9fbbf002e958f9e4de981720436b8d5c1802", size = 396980, upload-time = "2026-04-13T11:46:54.528Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dc/76/13f1b922b32ec866389b6f359cf6c29bdb74726df130f0a23a95c72486c1/scipy_stubs-1.18.1.1.tar.gz", hash = "sha256:87995ba945f04a3c3fb9cdb5c06d093cf3637ca1271ae6799eb8030b63fb2263", size = 460131, upload-time = "2026-09-20T22:37:38.617Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/92/f8/334aa5a7a482ea89cb14d92f6a4d9ffa1e193e733144d4d14c7ffcb33583/scipy_stubs-1.17.1.4-py3-none-any.whl", hash = "sha256:e6e5c390fb864745bc3d5f591de81f5cb4f84403857d4f660acb5b6339956f5b", size = 604752, upload-time = "2026-04-13T11:46:53.135Z" },
+    { url = "https://files.pythonhosted.org/packages/27/53/9b6dff8225ef3dbc203b1c2329d9efb2b66dfd51d5c2bf048c0676f47731/scipy_stubs-1.18.1.1-py3-none-any.whl", hash = "sha256:1a48be1702cad1ae9aa850c62ed157c988d990305880511d0e38994d502664f4", size = 665244, upload-time = "2026-09-20T22:37:37.029Z" },
 ]
 
 [[package]]
