@@ -4,8 +4,8 @@
 #     "jinja2",
 #     "marimo",
 #     "matplotlib",
-#     "numpy==2.3.1",
-#     "pandas==2.3.0",
+#     "numpy>=2.3.2,<3",
+#     "pandas>=2.3.3,<3",
 # ]
 # ///
 
