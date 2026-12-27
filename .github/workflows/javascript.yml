@@ -46,13 +46,16 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
       - id: zig-cache-host
-        run: echo "key=${ImageOS}-${ImageVersion}-$(uname -r)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
+          echo "kernel=$(uname -r)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: |
             forth/.zig-cache
             ~/.cache/zig
-          key: zig-cache-test-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.key }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
+          key: zig-cache-test-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-${{ steps.zig-cache-host.outputs.kernel }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
+          restore-keys: zig-cache-test-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-
       - run: zig build test -Dcpu=baseline --summary all
       - uses: bytecodealliance/setup-wasi-sdk-action@v1.0.0
         with:
