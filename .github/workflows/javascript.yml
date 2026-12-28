@@ -45,20 +45,18 @@ jobs:
           chmod +x "$RUNNER_TEMP/zig"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      # `.use_llvm = true` (build.zig) makes every `zig build test` run pay
-      # LLVM's codegen cost from scratch -- stage2_x86_64 still can't do the
-      # guaranteed tail calls 6th.zig's dispatch loop relies on, so it isn't
-      # optional. Caching both of zig's caches turns that cost into a no-op
-      # whenever forth/*.zig is unchanged, which is most pushes since this
-      # job has no path filter (see top-of-file comment).
+      - id: zig-cache-host
+        run: |
+          echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
+          echo "kernel=$(uname -r)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: |
             forth/.zig-cache
             ~/.cache/zig
-          key: zig-cache-test-${{ hashFiles('forth/*.zig') }}
-          restore-keys: zig-cache-test-
-      - run: zig build test
+          key: zig-cache-test-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-${{ steps.zig-cache-host.outputs.kernel }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
+          restore-keys: zig-cache-test-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-
+      - run: zig build test -Dcpu=baseline --summary all
       - uses: bytecodealliance/setup-wasi-sdk-action@v1.0.0
         with:
           version: '34'

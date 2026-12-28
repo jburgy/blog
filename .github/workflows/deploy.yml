@@ -24,6 +24,11 @@ jobs:
       - uses: bytecodealliance/setup-wasi-sdk-action@v1.0.0
         with:
           version: '34'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          # v7 defaults prune-cache to true, which discards the downloaded
+          # ziglang wheel before saving, so uvx re-downloads it every run
+          prune-cache: false
       - uses: dtolnay/rust-toolchain@nightly
         with:
           targets: wasm32-wasip1, wasm32-unknown-unknown
@@ -33,19 +38,17 @@ jobs:
           workspaces: |
             forth
             slip
-      # Cache the output: Zig's internal cache can hit without avoiding LLVM codegen.
+      - id: zig-cache-host
+        run: |
+          echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
+          echo "kernel=$(uname -r)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
-        id: zig-wasi
         with:
-          path: forth/zig-out/web/wasi/6th.wasm
-          key: zig-wasi-output-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('forth/*.zig', 'assets/Makefile', '.github/workflows/deploy.yml') }}
-      - uses: astral-sh/setup-uv@v7
-        if: steps.zig-wasi.outputs.cache-hit != 'true'
-        with:
-          prune-cache: false
-      # Checkout timestamps are newer than files restored from the cache.
-      - if: steps.zig-wasi.outputs.cache-hit == 'true'
-        run: touch ../forth/zig-out/web/wasi/6th.wasm
+          path: |
+            forth/.zig-cache
+            ~/.cache/zig
+          key: zig-cache-wasi-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-${{ steps.zig-cache-host.outputs.kernel }}-${{ hashFiles('forth/*.zig', 'assets/Makefile', '.github/workflows/deploy.yml') }}
+          restore-keys: zig-cache-wasi-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-
       - run: make --jobs=4
       - uses: actions/upload-pages-artifact@v5
         with:

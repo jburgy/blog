@@ -22,10 +22,8 @@ CLEAN += jonesforth.wasm localize.wasm tabulate.wasm
 # uvx/python-zig, not a bare `zig build`: deploy.yml has no system zig. See
 # build.zig's buildWasi. Named <name>-wasi.wasm, not <name>.wasm, to match
 # 4th-wasi.wasm/5th-wasi.wasm below.
-../forth/zig-out/web/wasi/6th.wasm : ../forth/6th.zig ../forth/build.zig Makefile
+6th-wasi.wasm : ../forth/6th.zig ../forth/build.zig wasi-command.mjs wasi-repl.mjs wasi-repl-mocha.mjs forth/4th.32.fs
 	cd ../forth && uvx --from ziglang==0.17.0 python-zig build install-6th -Dtarget=wasm32-wasi -Dcpu=baseline+tail_call -Doptimize=ReleaseSmall
-
-6th-wasi.wasm : ../forth/zig-out/web/wasi/6th.wasm wasi-command.mjs wasi-repl.mjs wasi-repl-mocha.mjs forth/4th.32.fs
 	cp ../forth/zig-out/web/wasi/6th.wasm $@
 all : 6th-wasi.wasm
 CLEAN += 6th-wasi.wasm
