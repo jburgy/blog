@@ -51,7 +51,18 @@ jobs:
             forth/.zig-cache
             ~/.cache/zig
           key: zig-cache-test-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
-      - run: zig build test -Dcpu=baseline --summary all
+      - name: Diagnose Zig cache
+        run: |
+          echo "=== Zig version ==="
+          time zig version
+          echo "=== Zig build configuration ==="
+          time zig build --help > /dev/null
+          echo "=== Native tests ==="
+          time zig build test -Dcpu=baseline --summary all
+          echo "=== WASI build ==="
+          time zig build install-6th -Dtarget=wasm32-wasi -Dcpu=baseline+tail_call -Doptimize=ReleaseSmall --summary all
+          echo "=== WASI repeat ==="
+          time zig build install-6th -Dtarget=wasm32-wasi -Dcpu=baseline+tail_call -Doptimize=ReleaseSmall --summary all
       - uses: bytecodealliance/setup-wasi-sdk-action@v1.0.0
         with:
           version: '34'
