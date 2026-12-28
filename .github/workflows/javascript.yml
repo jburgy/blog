@@ -50,12 +50,19 @@ jobs:
           path: |
             forth/.zig-cache
             ~/.cache/zig
-          key: zig-cache-test-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
+          key: zig-cache-diagnostic-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
       - name: Diagnose Zig cache
         run: |
           echo "=== Zig version ==="
           time zig version
+          echo "=== Host ==="
+          uname -r
+          grep -m 1 '^model name' /proc/cpuinfo
+          zig env
+          zig targets | sed -n '/^    \.native = /,$p' | sha256sum
           echo "=== Zig build configuration ==="
+          time zig build --help > /dev/null
+          echo "=== Zig build configuration repeat ==="
           time zig build --help > /dev/null
           echo "=== Native tests ==="
           time zig build test -Dcpu=baseline --summary all
