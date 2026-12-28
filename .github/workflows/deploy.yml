@@ -38,12 +38,18 @@ jobs:
           workspaces: |
             forth
             slip
+      # Zig compiles its maker for the native target before applying build options.
+      - id: zig-target
+        run: |
+          target="$(uvx --from ziglang==0.17.0 python-zig targets | sed -n '/^    \.native = /,$p')"
+          test -n "$target"
+          echo "digest=$(printf '%s' "$target" | sha256sum | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: |
             forth/.zig-cache
             ~/.cache/zig
-          key: zig-cache-wasi-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('forth/*.zig', 'assets/Makefile', '.github/workflows/deploy.yml') }}
+          key: zig-cache-wasi-v5-${{ runner.os }}-${{ runner.arch }}-${{ steps.zig-target.outputs.digest }}-${{ hashFiles('forth/*.zig', 'assets/Makefile', '.github/workflows/deploy.yml') }}
       - run: make --jobs=4
       - uses: actions/upload-pages-artifact@v5
         with:
