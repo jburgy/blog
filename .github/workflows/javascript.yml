@@ -45,12 +45,17 @@ jobs:
           chmod +x "$RUNNER_TEMP/zig"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
+      - id: zig-host
+        run: |
+          zig targets | sed -n '/^    \.native = /,$p' > "$RUNNER_TEMP/zig-native-target"
+          test -s "$RUNNER_TEMP/zig-native-target"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/zig-native-target" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: |
             forth/.zig-cache
             ~/.cache/zig
-          key: zig-cache-diagnostic-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
+          key: zig-cache-diagnostic-v6-${{ runner.os }}-${{ runner.arch }}-${{ steps.zig-host.outputs.digest }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
       - name: Diagnose Zig cache
         run: |
           echo "=== Zig version ==="
