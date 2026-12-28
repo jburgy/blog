@@ -45,36 +45,29 @@ jobs:
           chmod +x "$RUNNER_TEMP/zig"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      - id: zig-host
-        run: |
-          zig targets | sed -n '/^    \.native = /,$p' > "$RUNNER_TEMP/zig-native-target"
-          test -s "$RUNNER_TEMP/zig-native-target"
-          echo "digest=$(sha256sum "$RUNNER_TEMP/zig-native-target" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: |
             forth/.zig-cache
             ~/.cache/zig
-          key: zig-cache-diagnostic-v6-${{ runner.os }}-${{ runner.arch }}-${{ steps.zig-host.outputs.digest }}-${{ hashFiles('forth/*.zig', '.github/workflows/javascript.yml') }}
+          key: zig-cache-diagnostic-v5-Linux-X64-19a50703664c15ce20c8f1b824bfc606ce6a29cd905597b45a21ad7a8bfe5bd6
       - name: Diagnose Zig cache
         run: |
-          echo "=== Zig version ==="
-          time zig version
-          echo "=== Host ==="
+          echo "=== Host and target ==="
           uname -r
           grep -m 1 '^model name' /proc/cpuinfo
           zig env
           zig targets | sed -n '/^    \.native = /,$p' | sha256sum
-          echo "=== Zig build configuration ==="
+          echo "=== Cached makers before ==="
+          find "$HOME/.cache/zig/o" -name maker -type f -print | sort
+          echo "=== Maker bootstrap ==="
+          time zig fetch --help > /dev/null
+          echo "=== Cached makers after ==="
+          find "$HOME/.cache/zig/o" -name maker -type f -print | sort
+          echo "=== Maker repeat ==="
+          time zig fetch --help > /dev/null
+          echo "=== Build configuration ==="
           time zig build --help > /dev/null
-          echo "=== Zig build configuration repeat ==="
-          time zig build --help > /dev/null
-          echo "=== Native tests ==="
-          time zig build test -Dcpu=baseline --summary all
-          echo "=== WASI build ==="
-          time zig build install-6th -Dtarget=wasm32-wasi -Dcpu=baseline+tail_call -Doptimize=ReleaseSmall --summary all
-          echo "=== WASI repeat ==="
-          time zig build install-6th -Dtarget=wasm32-wasi -Dcpu=baseline+tail_call -Doptimize=ReleaseSmall --summary all
       - uses: bytecodealliance/setup-wasi-sdk-action@v1.0.0
         with:
           version: '34'
