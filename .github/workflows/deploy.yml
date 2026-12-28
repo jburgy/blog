@@ -38,17 +38,12 @@ jobs:
           workspaces: |
             forth
             slip
-      - id: zig-cache-host
-        run: |
-          echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
-          echo "kernel=$(uname -r)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: |
             forth/.zig-cache
             ~/.cache/zig
-          key: zig-cache-wasi-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-${{ steps.zig-cache-host.outputs.kernel }}-${{ hashFiles('forth/*.zig', 'assets/Makefile', '.github/workflows/deploy.yml') }}
-          restore-keys: zig-cache-wasi-v3-${{ runner.arch }}-${{ steps.zig-cache-host.outputs.image }}-
+          key: zig-cache-wasi-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('forth/*.zig', 'assets/Makefile', '.github/workflows/deploy.yml') }}
       - run: make --jobs=4
       - uses: actions/upload-pages-artifact@v5
         with:
