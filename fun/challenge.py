@@ -230,7 +230,7 @@ def mozart(name: str) -> Image.Image:
     y = np.empty_like(x)
     for i in range(len(x)):
         row = x[i, :]
-        y[i, :] = np.roll(row, -np.argwhere(row == 195)[0])
+        y[i, :] = np.roll(row, -int(np.argwhere(row == 195)[0, 0]))
     return Image.fromarray(y)
 
 
@@ -394,7 +394,7 @@ def zigzag(name: str) -> tuple[Image.Image, list[str]]:
     color = np.asarray(image.convert("L"))
     breaks = np.zeros(index.size, dtype=bool)
     breaks[1:] = index.flat[1:] != color.flat[:-1]
-    words = bz2.decompress(index.flat[breaks].tobytes()).decode().split()
+    words = bz2.decompress(index.ravel()[breaks].tobytes()).decode().split()
     return (
         Image.fromarray(breaks.reshape(index.shape)),
         [

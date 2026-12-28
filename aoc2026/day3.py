@@ -13,8 +13,8 @@ def nsquares(trees: np.ndarray[tuple[int, int], np.dtype[np.bool]]) -> int:
     assert m == n
 
     return sum(
-        trees[i, j + k] and trees[i + k, j] and trees[i + k, j + k]
-        for i, j in np.argwhere(trees)
+        bool(trees[i, j + k] and trees[i + k, j] and trees[i + k, j + k])
+        for i, j in np.argwhere(trees).tolist()
         for k in range(1, n - max(i, j))
     )
 
@@ -28,7 +28,7 @@ def rotsquares(
         frozenset(
             {(i, j), (i + di, j + dj), (i + dj, j - di), (i + di + dj, j + dj - di)}
         )
-        for i, j in np.argwhere(trees)
+        for i, j in np.argwhere(trees).tolist()
         for di in range(-i, m - i)
         for dj in range(1, n - j)
         if trees[i + di, j + dj]
