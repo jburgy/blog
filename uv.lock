@@ -520,14 +520,14 @@ wheels = [
 
 [[package]]
 name = "scipy-stubs"
-version = "1.18.1.2"
+version = "1.18.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "optype", extra = ["numpy"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ce/2f/f37a7d2d6a3d91ca2f80b1efdce34f9e08d5bbd4b0b61eef9fb037cda4bb/scipy_stubs-1.18.1.2.tar.gz", hash = "sha256:c3868c0166bcde24604230c95861add0625788b37b203fab2faf894b54d0208c", size = 501677, upload-time = "2026-12-22T23:51:24.101Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5b/f0/1873836179e1edfcf885e5e8289924b28bb7fa918bd93f327f0dcfbea4c4/scipy_stubs-1.18.1.3.tar.gz", hash = "sha256:48700a94b04f1f7cba9d666f1b1705826a7da29c6154dabea0411aef212e5a2d", size = 501683, upload-time = "2026-12-24T22:25:03.125Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/f6/7f500f1b1fb7ae50537334465f6bc2dd896f85ca9c01ce5d38078eaa45f9/scipy_stubs-1.18.1.2-py3-none-any.whl", hash = "sha256:fd32d79fa085b9c643619ed4a85c308325955b03a15e31505ca1923f8b75cb21", size = 680710, upload-time = "2026-12-22T23:51:22.476Z" },
+    { url = "https://files.pythonhosted.org/packages/06/70/daae35084b95abefd289e0066425fe6b94889dfa52dbc4f468d9181413fe/scipy_stubs-1.18.1.3-py3-none-any.whl", hash = "sha256:d88ad213942f1ae57983461aa39e27258f3382a9845b2d0d76f792b698bf381d", size = 680660, upload-time = "2026-12-24T22:25:01.252Z" },
 ]
 
 [[package]]
